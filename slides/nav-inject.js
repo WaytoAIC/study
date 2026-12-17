@@ -1052,7 +1052,7 @@ function WA_normFile(f) {
     var box = document.createElement('div');
     box.className = 'wa-gatepage';
     box.innerHTML = '<div class="wa-gatepage-card">'
-      + '<img src="images/brand/waytoaic-mark.png" alt="WaytoAIC">'
+      + '<img src="images/brand/waytoaic-mark-small.webp" alt="WaytoAIC">'
       + '<h2>' + T.h + '</h2><p>' + T.p + '</p>'
       + '<a href="' + reader + '#' + encodeURIComponent(file) + '">' + T.b + '</a></div>';
     document.body.insertBefore(box, document.body.firstChild);

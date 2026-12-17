@@ -95,7 +95,7 @@
     + 'box-shadow:0 1px 3px rgba(15,23,41,.04),0 8px 28px rgba(15,23,41,.05);}'
     + 'html.xa-locked .xa-gate{display:flex;}'
     + '.xa-gate-art{flex:0 0 208px;align-self:stretch;min-height:318px;'
-    + 'background:#f8fafc url("images/brand/waytoaic-logo.png") center / 86% no-repeat;'
+    + 'background:#f8fafc url("images/brand/waytoaic-logo-small.webp") center / 86% no-repeat;'
     + 'border-right:1px solid rgba(120,130,150,.12);}'
     + '.xa-gate-main{flex:1 1 auto;min-width:0;padding:30px 32px 28px;}'
     + '.xa-gate h2{margin:0 0 7px;font-size:20px;line-height:1.4;'
