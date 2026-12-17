@@ -12,11 +12,11 @@
 
 ## 内容:四个单一数据源 + 新增知识点七步
 权威在 [`docs/内容维护SOP.md`](docs/内容维护SOP.md),这里不复制。要点:
-- 目录与轨道只改 `slides/course-data.js`;知识点关联只改 `slides/aic-rel.js`;观点口径先改 [`docs/内容口径台账.md`](docs/内容口径台账.md);生命周期看页内 `.aic-status` 状态标
+- 目录与轨道只改 `slides/course-data.js`;知识点关联只改 `slides/aic-rel.js`;观点口径先改 [`docs/内容口径台账.md`](docs/内容口径台账.md);审稿进度记在运维仓(D29),不写到页面上
 - **原课页永不改**。电商场景版另写派生页 `slides/aic-d-<原名>.html`,登记 [`docs/派生台账.md`](docs/派生台账.md)
 - 草稿:`draft:true` 的篇章访客不可见,带 `?preview=1` 才看得到;发布 = 删 `draft:true`
 - 挂完目录跑 `python3 scripts/seo_heads.py --all && node scripts/build-sitemap.mjs`(页头换本站 + 重出 `sitemap.xml` / `llms.txt`)
-- 原创页过手前保持「AI 初稿」状态标;第一人称与对外口径由维正本人写(L0)
+- **页面上不出现审稿进度、待办和占位说明**(如初稿标记、「待某某替换素材」,运维仓 D29,2026-12-17 维正定),CI `guard` 会拦;第一人称与对外口径由维正本人写(L0)
 
 ## 给 Agent 用(核心原则,运维仓 D25)
 Agent 是一等用户。只管新增和改版的页面与接口,错别字和配置类改动不触发。
