@@ -1,7 +1,7 @@
 # 内容维护 SOP
 
 > 学习站（study.waytoaic.com）的内容生产与维护手册。2026-08-11 定稿。
-> 角色分工：AI 出初稿与机制维护；维正过手、给素材、拍板发布。
+> 角色分工：AI 起草和维护机制；维正审稿、给素材、拍板发布。
 
 ## 一、四个单一数据源（改内容先认门）
 
@@ -10,7 +10,7 @@
 | 目录与轨道 | `slides/course-data.js` | 篇章→主题→知识点；`track:'aic'`=电商轨（缺省=基础轨）；`draft:true`=草稿（访客不可见）；`COURSE_DEFAULT_TRACK`=阅读器默认轨 |
 | 知识点关联 | `slides/aic-rel.js` | 只声明正向（先懂/提到/学完可去），反向自动；REL 加条目 + TITLES 补标题 |
 | 观点口径 | `docs/内容口径台账.md` | 改口径先改台账，再全站同步出处页 |
-| 生命周期 | 页内 `.aic-status` 状态标 | AI 初稿 → 已过手（class 加 `reviewed`）→ 含实战思考 |
+| 审稿进度 | 运维仓 `docs/07` D29 的名单 | 只记在仓内，**不写到页面上**；页内 `.aic-status` 只用来标内容来源，如「整理自维正 9·15 直播」 |
 
 另有两本台账：`docs/派生台账.md`（派生页血缘）、`docs/架构速记.md`（系统机制）。
 
@@ -18,11 +18,11 @@
 
 1. **选题定位**：进哪条轨、哪个篇章哪个主题；是全新页还是原课的场景派生页（派生走第三节流程）
 2. **对口径**：过一遍口径台账，别和已有观点打架；新口径先登记
-3. **写页**：新文件 `slides/aic-<篇章>-<序号>.html`，学-讲-练三段式（模板抄任意现有 aic 页），带 `AI 初稿` 状态标；prompt 演示用 `.aic-prompt` 卡
+3. **写页**：新文件 `slides/aic-<篇章>-<序号>.html`，学-讲-练三段式（模板抄任意现有 aic 页），页面上不写审稿状态、待办和占位说明；prompt 演示用 `.aic-prompt` 卡
 4. **挂目录**：course-data.js 对应篇章加 lesson 行（新篇章记得 `track`+`draft`）
    - 挂完跑 `python3 scripts/seo_heads.py --all && node scripts/build-sitemap.mjs`：新页自动补 canonical/og/JSON-LD（描述取 lesson 的 `desc`，没写就取页内副标题），并重出 `sitemap.xml` / `llms.txt`
 5. **挂关联**：aic-rel.js 声明 needs/next/terms + TITLES 补标题
-6. **预览过手**：`?preview=1` 看效果，维正过手补实战思考、换状态标
+6. **预览审稿**：`?preview=1` 看效果，维正审稿、补实战思考，审完在运维仓名单里划掉
 7. **发布**：删 `draft:true`（整篇章发布）→ commit + push；撤回=保持 draft 或移除段落
 
 ## 三、派生页（场景化重构原课）
