@@ -36,7 +36,7 @@ window.COURSE = {
           lessons: [
             /* 路线选择放在全课第一节：五条路线最后都汇到「入门与定位」，
                所有人必经此处。注册成课时它才有阅读器外壳，也才进得了翻页序列。 */
-            { file: 'roadmap.html', title: '先选一条适合你的路', desc: '五档学习路线按目标划好范围：只想会用 AI、把 AI 用到专业、做 AI 产品、自己动手搭、全都要。选完课程目录自动精简，随时能改', tag: '开篇' , navTitle: '选学习路线'},
+            { file: 'roadmap.html', title: '先选一条适合你的路', desc: '五档学习路线按目标划好范围：只想会用 AI、把 AI 用到专业、做 AI 产品、自己动手搭、全都要。随时能改', tag: '开篇' , navTitle: '选学习路线'},
             { file: '0-intro.html', title: '我们在哪里？达克效应', desc: '用达克曲线定位学员当前位置，明确课程目标：从愚昧之巅走向平稳高原', tag: '开篇' , navTitle: '我们在哪里'},
             { file: '0-how.html', title: '怎样学，知识才能过脑子', desc: '看完 ≠ 学到：每个案例都要停下来反思、代入自己的业务场景、尝试输出', tag: '开篇' , navTitle: '怎样学才有效'},
             { file: '0-why.html', title: '为什么要花时间讲原理', desc: 'AI 所有 Harness 操作本质都是对 message list 的处理。理解它，才能看懂所有方案', tag: '开篇' , navTitle: '为什么要打基础'},

@@ -35,7 +35,7 @@ window.COURSE = {
           title: 'Orientation',
           desc: 'Figure out where we are and why foundations matter',
           lessons: [
-            { file: 'roadmap.html', title: 'First, pick a path that fits you', desc: 'Five learning paths scope the course by goal: just want to use AI, use AI professionally, build AI products, build it yourself, want it all. Pick one and the catalog trims itself—switch anytime', tag: 'Intro' },
+            { file: 'roadmap.html', title: 'First, pick a path that fits you', desc: 'Five learning paths scope the course by goal: just want to use AI, use AI professionally, build AI products, build it yourself, want it all. Switch anytime', tag: 'Intro' },
             { file: '0-intro.html', title: 'Where Are We? The Dunning-Kruger Effect', desc: 'Use the Dunning-Kruger curve to locate where learners stand; clarify the course goal: from the peak of ignorance to the plateau of competence', tag: 'Intro' },
             { file: '0-how.html', title: 'How to Actually Learn', desc: 'Watching ≠ learning: pause at every case study, map it to your own business, and try to articulate it', tag: 'Intro' },
             { file: '0-why.html', title: 'Why Spend Time on Fundamentals', desc: 'Every AI Harness operation is essentially processing a message list. Understand it, and every solution makes sense', tag: 'Intro' },
