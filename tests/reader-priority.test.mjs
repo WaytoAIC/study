@@ -273,7 +273,7 @@ test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手�
 });
 
 /* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名、分组、顺序会被悄悄改回去 */
-test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名就是课页的标题', () => {
+test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名和简介就是课页的标题和一句话速览', () => {
   const PARTS = { 'p-learn': [2, 3, 3, 3], 'p-codex': [5, 4, 3, 5, 3, 3, 4, 3, 2] };   // 每组几节
   for (const lang of Object.keys(LANGS)) {
     const { parts } = reader(lang);
@@ -285,8 +285,9 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
       assert.deepEqual(lessons.map(l => l.file), lessons.map((_, i) => id === 'p-learn' ? `learn-${i + 1}.html` : `codex-${String(i + 1).padStart(2, '0')}.html`), `${lang} ${id} 顺序`);
       for (const l of lessons) {
         const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
-        const [h1] = createDocument(read('slides/' + page)).querySelectorAll('h1');
-        assert.equal(l.title, h1.textContent.replace(/\s+/g, ' ').trim(), page);
+        const doc = createDocument(read('slides/' + page)), text = q => doc.querySelectorAll(q)[0].textContent.replace(/\s+/g, ' ').trim();
+        assert.equal(l.title, text('h1'), page);
+        assert.equal(l.desc, text('.xa-tldr p'), page);
       }
     }
   }
@@ -322,4 +323,12 @@ test('选路页写着的节数、课时和专题，跟目录算出来的一样�
       for (const w of [four, ...names]) assert.ok(text.toLowerCase().includes(w.toLowerCase()), `${lang} 全都要的${where}没提 ${w}`);
     }
   }
+});
+
+/* 单独打开课页时，底部的上一节、下一节按 nav-inject.js 的顺序表走，和目录是两份，改了一份容易忘另一份 */
+test('底部上一节、下一节一节挨一节，先后跟目录一样；目录里的原课都接得上', () => {
+  const src = read('slides/nav-inject.js').match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1];
+  const order = [...vm.runInNewContext(src)].map(x => x.file);
+  const base = [...reader('zh').parts].filter(p => (p.track || 'base') === 'base').flatMap(p => [...p.topics].flatMap(t => [...t.lessons].map(l => l.file)));
+  assert.deepEqual(order, ['llm-story.html', ...base]);   // 目录外的页只有「完整目录」这一张，排在最前面
 });
