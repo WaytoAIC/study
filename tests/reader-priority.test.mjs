@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createDocument } from './mini-dom.mjs';
+import { OLD_SEO } from './old-seo.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const LANGS = {
@@ -62,7 +63,7 @@ test('每节课都有档位；电商轨全必学，一人公司和雷军创业�
     if (track(zh, l) === 'aic') assert.equal(l.priority, 'must', l.file);
     if (l.partId === 'p8' || l.partId === 'p9') assert.equal(l.priority, 'opt', l.file);
   }
-  for (const lang of ['en', 'ko']) for (const [file, tier] of Object.entries(tierOf(reader(lang)))) assert.equal(tier, tiers[file], lang + ' ' + file);
+  for (const lang of ['en', 'ko']) for (const [file, tier] of Object.entries(tierOf(reader(lang)))) if (!OLD_SEO.includes(file)) assert.equal(tier, tiers[file], lang + ' ' + file);
 });
 
 test('人工覆盖表：课节压过主题，主题压过篇章，都压过路线标签', () => {
@@ -331,8 +332,9 @@ test('站点地图和目录一致：首页和每节课每种语言各一条，�
   const has = Object.fromEntries(langs.map(lang => [lang, new Set(reader(lang).flat.map(l => l.file))])), want = ['https://study.waytoaic.com/', SITE + 'home.en.html', SITE + 'home.ko.html'];
   for (const f of new Set(langs.flatMap(lang => [...has[lang]]))) {
     const own = langs.filter(lang => has[lang].has(f));
-    const alt = own.length > 1 ? [...own.map(lang => `${CODE[lang]} ${SITE}${named(f, lang)}`), ...(own.includes('zh') ? ['x-default ' + SITE + f] : [])] : [];
     for (const lang of own) {
+      const same = OLD_SEO.includes(f) ? own.filter(x => (x === 'zh') === (lang === 'zh')) : own;   // 同名不同课的，中文自己一组，英韩一组
+      const alt = same.length > 1 ? [...same.map(x => `${CODE[x]} ${SITE}${named(f, x)}`), ...(same.includes('zh') ? ['x-default ' + SITE + f] : [])] : [];
       const page = named(f, lang), entry = got.get(SITE + page);
       want.push(SITE + page);
       assert.ok(entry, page + ' 不在站点地图里');

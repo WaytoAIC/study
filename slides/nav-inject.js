@@ -5,17 +5,36 @@ const SLIDE_ORDER = [
   { file: '0-intro.html', title: '我们在哪里', num: 0 },
   { file: '0-how.html', title: '怎样学才有效', num: 0 },
   { file: '0-why.html', title: '为什么要打基础', num: 0 },
-  { file: 'learn-1.html', title: '稀缺的是什么', num: 0 },
-  { file: 'learn-2.html', title: '提问结构', num: 0 },
-  { file: 'learn-3.html', title: '三道防线', num: 0 },
-  { file: 'learn-11.html', title: '用好 Alice', num: 0 },
-  { file: 'learn-4.html', title: '拆解硬材料', num: 0 },
-  { file: 'learn-5.html', title: '精读源码', num: 0 },
-  { file: 'learn-6.html', title: 'AI 当出题机', num: 0 },
-  { file: 'learn-7.html', title: '外部记忆', num: 0 },
-  { file: 'learn-8.html', title: '三级判据', num: 0 },
-  { file: 'learn-9.html', title: '三个陷阱', num: 0 },
-  { file: 'learn-10.html', title: '设计一门课', num: 0 },
+  { file: 'learn-1.html', title: '建议适合我吗', num: 0 },
+  { file: 'learn-2.html', title: '找到下一问', num: 0 },
+  { file: 'learn-3.html', title: '按我的情况讲', num: 0 },
+  { file: 'learn-4.html', title: '拿熟悉的类比', num: 0 },
+  { file: 'learn-5.html', title: '一次只问一个', num: 0 },
+  { file: 'learn-6.html', title: '标出可疑信息', num: 0 },
+  { file: 'learn-7.html', title: '过三道检查', num: 0 },
+  { file: 'learn-8.html', title: '要不要查原文', num: 0 },
+  { file: 'learn-9.html', title: '拆开难懂条款', num: 0 },
+  { file: 'learn-10.html', title: '先懂五个概念', num: 0 },
+  { file: 'learn-11.html', title: '只根据原文', num: 0 },
+  { file: 'learn-12.html', title: '标出原文位置', num: 0 },
+  { file: 'learn-13.html', title: '确认是哪一版', num: 0 },
+  { file: 'learn-14.html', title: '改稿不丢信息', num: 0 },
+  { file: 'learn-15.html', title: '合上材料考我', num: 0 },
+  { file: 'learn-16.html', title: '每次换道新题', num: 0 },
+  { file: 'learn-17.html', title: '找出错在哪步', num: 0 },
+  { file: 'learn-18.html', title: '新对话接着聊', num: 0 },
+  { file: 'learn-19.html', title: '三层自我介绍', num: 0 },
+  { file: 'learn-20.html', title: '笔记以后好找', num: 0 },
+  { file: 'learn-21.html', title: '外行式追问', num: 0 },
+  { file: 'learn-22.html', title: '改个条件再考', num: 0 },
+  { file: 'learn-23.html', title: '先写完三行', num: 0 },
+  { file: 'learn-24.html', title: '我真的懂了吗', num: 0 },
+  { file: 'learn-25.html', title: '推理还给我', num: 0 },
+  { file: 'learn-26.html', title: '先自己说一遍', num: 0 },
+  { file: 'learn-27.html', title: '按目标筛材料', num: 0 },
+  { file: 'learn-28.html', title: '用成品检查', num: 0 },
+  { file: 'learn-29.html', title: '先留复习时间', num: 0 },
+  { file: 'learn-34.html', title: '今天完成三行', num: 0 },
   { file: 'zero-0.html', title: 'AI 能干哪些神奇的活', num: 0 },
   { file: 'zero-1.html', title: '它其实在玩「接话茬」', num: 0 },
   { file: 'zero-2.html', title: '它不是搜索引擎', num: 0 },
@@ -423,10 +442,10 @@ const SLIDE_ORDER = [
   { file: 'opc-14.html', title: '真出海与假出海', num: 0 },
   { file: 'opc-15.html', title: '长尾与选型', num: 0 },
   { file: 'opc-final.html', title: '新创业公式', num: 0 },
-  { file: 'seo-basics-tdk.html', title: '基础 01 · 网页的 TDK 门牌怎么写', num: 0 },
-  { file: 'seo-basics-onpage.html', title: '基础 02 · 给网页做四项站内装修', num: 0 },
-  { file: 'seo-basics-technical.html', title: '基础 03 · 把网站水电基建检查一遍', num: 0 },
-  { file: 'seo-basics-content-geo.html', title: '基础 04 · 从选词与实测走到 GEO', num: 0 },
+  { file: 'seo-basics-tdk.html', title: '网页的 TDK 门牌怎么写', num: 0 },
+  { file: 'seo-basics-onpage.html', title: '给网页做四项站内装修', num: 0 },
+  { file: 'seo-basics-technical.html', title: '把网站水电基建检查一遍', num: 0 },
+  { file: 'seo-basics-content-geo.html', title: '从选词与实测走到 GEO', num: 0 },
   { file: 'seo-1.html', title: '课程站怎样被读到', num: 0 },
   { file: 'seo-intent.html', title: '小站选题与付费需求', num: 0 },
   { file: 'seo-2.html', title: '企业培训站怎么拆页', num: 0 },
@@ -482,6 +501,21 @@ const I18N = window.XUEAI_I18N || {
   locFile: function (f) { return f; },
   slideTitle: function (f, zh) { return zh; }
 };
+
+// 「SEO 与 GEO」中文换成了上游新写的 18 讲，英文、韩文还是原来的 6 讲：上下节的名字和先后照旧，前两讲照旧免费。
+// 等英韩补上新课的译文，把这一段、下面登录墙里用到它的那一行、seo_heads.py 里的 OLD_SEO 一起删掉
+const SEO_OLD = I18N.lang === 'zh' ? [] : [
+  { file: 'seo-1.html', title: '为什么没人来', num: 0 },
+  { file: 'seo-2.html', title: 'SEO 最低可行清单', num: 0 },
+  { file: 'seo-3.html', title: 'GEO 让 AI 引用你', num: 0 },
+  { file: 'seo-4.html', title: '拆本站真实改造', num: 0 },
+  { file: 'seo-5.html', title: '一个人的优先级', num: 0 },
+  { file: 'seo-final.html', title: '被搜到验收清单', num: 0 },
+];
+if (SEO_OLD.length) {
+  const isSeo = s => /^(seo|geo)-/.test(s.file);
+  SLIDE_ORDER.splice(SLIDE_ORDER.findIndex(isSeo), SLIDE_ORDER.filter(isSeo).length, ...SEO_OLD);
+}
 
 // Cloudflare Pages 等托管会把 /x.html 重定向成 /x（美化 URL），
 // 所有按文件名找课的逻辑都要先把扩展名补回来。
@@ -1041,6 +1075,7 @@ function WA_normFile(f) {
       });
     });
     if (!known[file] || free[file]) return; // 不在课程表或本就免费
+    if (SEO_OLD.slice(0, 2).some(function (s) { return s.file === file; })) return; // 英韩旧课的前两讲
 
     var lang = (window.XUEAI_I18N && window.XUEAI_I18N.lang) || 'zh';
     var T = {
