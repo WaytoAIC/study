@@ -47,7 +47,7 @@ window.COURSE = {
       id: 'p-learn',
       num: 'How to Learn',
       title: 'Let AI Teach Me: Treat It as a Teacher',
-      desc: 'Once any fact is one question away, how well you learn comes down to two things first: asking precisely and checking what comes back. Eleven lessons cover how to tell whether a piece of advice fits you, how to find your next question, the four parts a good question carries, how to get analogies built on what you already know, how to have it ask you one question at a time, the five kinds of information it most likely invents, three checks to run an answer through, when to go back to the source, how to take apart a clause you cannot read in four steps, which five concepts to learn before you start, and how to make it answer only from the source.',
+      desc: 'Once any fact is one question away, how well you learn comes down to three things: asking precisely, checking what comes back, and making it stick. Eleven lessons cover how to tell whether a piece of advice fits you, how to find your next question, the four parts a good question carries, how to get analogies built on what you already know, how to have it ask you one question at a time, the five kinds of information it most likely invents, three checks to run an answer through, when to go back to the source, how to take apart a clause you cannot read in four steps, which five concepts to learn before you start, and how to make it answer only from the source.',
       color: '#b45309',
       group: 'main',
       routes: ['use', 'pro', 'pm', 'build'],
