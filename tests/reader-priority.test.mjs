@@ -291,3 +291,13 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
     }
   }
 });
+
+/* 单独打开课页时，底部的上一节、下一节按 nav-inject.js 的顺序表走，和目录是两份，改了一份容易忘另一份 */
+test('底部上一节、下一节的先后跟目录一致；目录里的原课都接得上', () => {
+  const src = read('slides/nav-inject.js').match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1];
+  const order = [...vm.runInNewContext(src)].map(x => x.file), at = new Map(order.map((f, i) => [f, i]));
+  assert.equal(at.size, order.length, '顺序表里有重复');
+  const base = [...reader('zh').parts].filter(p => (p.track || 'base') === 'base').flatMap(p => [...p.topics].flatMap(t => [...t.lessons].map(l => l.file)));
+  assert.deepEqual(base.filter(f => !at.has(f)), [], '顺序表里缺的课');
+  assert.deepEqual([...base].sort((a, b) => at.get(a) - at.get(b)), base, '先后');
+});
