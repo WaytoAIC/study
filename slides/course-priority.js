@@ -20,7 +20,14 @@ window.COURSE_PRIORITY_OVERRIDE = {
     'p7/t-vibe-why': 'should', 'p7/t-vibe-comm': 'should', 'p7/t-vibe-final': 'should',
     'p-seo/t-seo-why': 'should', 'p-seo/t-seo-field': 'should'
   },
-  lessons: {}                              // 写中文文件名，三种语言一起生效
+  lessons: {                               // 写中文文件名，三种语言一起生效
+    /* AI 教我学习后加的 19 节：先学前 11 节，这些遇到了再学；必学不加量 */
+    'learn-12.html': 'should', 'learn-13.html': 'should', 'learn-14.html': 'should', 'learn-15.html': 'should',
+    'learn-16.html': 'should', 'learn-17.html': 'should', 'learn-18.html': 'should', 'learn-19.html': 'should',
+    'learn-20.html': 'should', 'learn-21.html': 'should', 'learn-22.html': 'should', 'learn-23.html': 'should',
+    'learn-24.html': 'should', 'learn-25.html': 'should', 'learn-26.html': 'should', 'learn-27.html': 'should',
+    'learn-28.html': 'should', 'learn-29.html': 'should', 'learn-34.html': 'should'
+  }
 };
 
 window.priorityOf = function (part, topic, lesson) {
