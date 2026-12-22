@@ -165,6 +165,18 @@ test('两张辅助页和各讲的简介不写整理过程；目录、课页、�
   }
 });
 
+/* 课页正文原样用上游的，只有 seo-wording.json 里这些句子改过。同步要是把原话带回来，这里会报错 */
+test('正文里改过的句子，没被上游的原话盖回来', () => {
+  const rows = JSON.parse(read('tests/seo-wording.json')), text = Object.fromEntries(seo('zh').map(f => [f, read('slides/' + f)]));
+  for (const { file, was, now } of rows) assert.ok(text[file].includes(now), `${file} 该是：${now}`);
+  assert.deepEqual(rows.flatMap(({ was }) => seo('zh').filter(f => text[f].includes(was)).map(f => `${f} 又有：${was}`)), []);
+  // 改过哪几讲，本章目录页的来源说明里写给读者看，要和这张表对得上
+  const said = read('slides/seo-guide.html').match(/案例 ([\d、 到]+) 有个别说法本站改过/)[1].split('、').flatMap(x => {
+    const [from, to = from] = x.split(' 到 ').map(Number); return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  });
+  assert.deepEqual(said, [...new Set(rows.map(r => seo('zh').indexOf(r.file) - 3))].sort((a, b) => a - b));
+});
+
 test('分享图不用带收入设问的封面和别人的主页截图', () => {
   for (const file of seo('zh')) assert.doesNotMatch(read('slides/' + file).split('</head>')[0], /2110342528948113829\/01-cover|2108374618365108603\/02\.png/, file);
 });
