@@ -84,6 +84,14 @@ test('英文、韩文课页里每个有译文的课程链接，不管怎么写�
   }
 });
 
+/* 页面里有 <base href> 时，learn-24.html 这种地址就不再从课页所在目录算起，可能指到外站，那时不能换。现在一页都没有；以后哪页带进来，这里先报错，再去改 nav-inject.js */
+const usesBase = s => /<base(?=[\s/>])|createElement\(\s*["'`]base["'`]/i.test(s);
+test('课页和页面脚本里都没有 <base>，链接一律从课页所在目录算起', () => {
+  for (const yes of ['<base href="https://example.com/">', '<BASE target=_top>', '<base/>', "document.createElement('base')"]) assert.ok(usesBase(yes), yes);
+  for (const no of ['<basefont>', '<a href="1-2-base.html">Base</a>', '&lt;base&gt;']) assert.ok(!usesBase(no), no);
+  assert.deepEqual(readdirSync(slides).filter(f => /\.(html|js)$/.test(f) && usesBase(read(f))), []);
+});
+
 test('换过去的页都在：全站每个中文页都试一遍，写成课程链接和写成整个阅读页都算', () => {
   const zh = readdirSync(slides).filter(f => /^[\w-]+\.html$/.test(f));
   assert.ok(zh.length > 480);
