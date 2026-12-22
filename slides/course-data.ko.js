@@ -89,7 +89,7 @@ window.COURSE = {
         },
         {
           id: 't-learn-source',
-          title: '원문 대조하기',
+          title: '원문 대조',
           desc: '출처, 판본, 고친 글을 원문과 맞춰 보는 법',
           lessons: [
             { file: 'learn-12.html', title: '판단마다 원문 위치를 달기', desc: 'AI의 판단마다 원문의 정확한 위치를 가리켜야 해요. 돌아가지 못하는 줄은, 그걸로 결정하지 마세요.', tag: '읽기' },
