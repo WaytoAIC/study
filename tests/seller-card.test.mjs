@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { createDocument } from './mini-dom.mjs';
+
+const url = path => new URL('../slides/' + path, import.meta.url);
+const source = readFileSync(url('aic-rel.js'), 'utf8');
+/* 带三问卡的课：从数据里按「每个文件名一段」切出来，新加的卡自动纳入 */
+const cards = source.slice(0, source.indexOf('var TITLES')).split(/\n    (?=')/).slice(1)
+  .filter(block => block.includes('biz:')).map(block => block.match(/^'([^']+\.html)'/)[1]);
+
+/* 打开仓里真实的课页，再跑一遍 aic-rel.js */
+function open(file, { js = source, address = file } = {}) {
+  const document = createDocument(readFileSync(url(file), 'utf8'));
+  const context = { document, location: { pathname: '/slides/' + address } };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(js, context, { filename: 'slides/aic-rel.js' });
+  return { document, card: document.querySelector('.aic-biz') };
+}
+const texts = (el, sel) => el.querySelectorAll(sel).map(n => n.textContent);
+
+test('中文课页：卡片紧跟标题，三问齐全，每问一到两句，没有表情符号', () => {
+  assert.ok(cards.length >= 5, cards.join());
+  for (const file of cards) {
+    const { card } = open(file);
+    assert.ok(card, file);
+    assert.equal(card.previousElementSibling.tagName, 'HEADER', file);
+    assert.equal(card.querySelector('.aic-biz-h').textContent, '跨境卖家这样用');
+    assert.deepEqual(texts(card, 'dt'), ['这节对卖家意味着什么', '你什么时候会用到', '哪些可以跳过']);
+    for (const answer of texts(card, 'dd')) {
+      const sentences = answer.split(/[。！？]/).filter(s => s.replace(/[」』”]/g, '').trim()).length;
+      assert.ok(sentences >= 1 && sentences <= 2, file + ' ' + answer);
+    }
+    assert.doesNotMatch(card.textContent, /\p{Extended_Pictographic}/u, file);
+  }
+});
+
+test('英文、韩文课页没有译文就不出卡，不拿中文顶', () => {
+  let checked = 0;
+  for (const file of cards) for (const lang of ['en', 'ko']) {
+    const page = file.replace('.html', '.' + lang + '.html');
+    if (!existsSync(url(page))) continue;
+    checked++;
+    assert.equal(open(page).card, null, page);
+  }
+  assert.ok(checked >= 8);
+});
+
+test('写了译文才出卡，标题和正文是同一种语言', () => {
+  const js = source.replace(/(\n    '[^']+': \{\n      biz: \{ )/, "$1en: { scene: 'S', example: 'E', skip: 'K' }, ");
+  const page = cards[0].replace('.html', '.en.html'), { card } = open(page, { js });
+  assert.deepEqual(texts(card, 'dd'), ['S', 'E', 'K']);
+  assert.doesNotMatch(card.textContent, /\p{Script=Han}/u);
+  assert.equal(open(page.replace('.en.', '.ko.'), { js }).card, null);
+  assert.equal(open(cards[0], { js }).card.querySelector('.aic-biz-h').textContent, '跨境卖家这样用');
+});
+
+test('配色用站里的蓝，深色另有一档；外框和知识点关联同一套', () => {
+  const css = texts(open(cards[0]).document, 'style').find(s => s.includes('.aic-biz{'));
+  assert.match(css, /\.aic-biz\{--biz:#2563eb;[^}]*background:var\(--card,#fff\)[^}]*border-radius:14px;padding:20px 24px;/);
+  assert.match(css, /\[data-theme="dark"\] \.aic-biz\{--biz:#60a5fa;/);
+  assert.match(source, /\.aic-rel-card\{background:var\(--card,#fff\)[^}]*border-radius:14px;padding:20px 24px;/);
+  assert.deepEqual([...new Set(css.match(/#[0-9a-f]{3,6}\b/g))].sort(), ['#1c1c1e', '#2563eb', '#60a5fa', '#fff']);
+});
+
+test('没登记的课页不出卡，知识点关联照旧；网址省了 .html 也认得', () => {
+  const plain = open('aic-listing-1.html');
+  assert.equal(plain.card, null);
+  assert.equal(plain.document.querySelectorAll('.aic-rel-card').length, 1);
+  assert.equal(open('aic-d-5-1.html').document.querySelectorAll('.aic-rel-card').length, 1);
+  assert.ok(open('zero-0.html', { address: 'zero-0' }).card);
+});
