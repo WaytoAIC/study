@@ -165,6 +165,21 @@ body{
 /* The two ways the top bar gives way when short on room, applied by fitTopbar() */
 .topbar.tb-prog-sm .prog-bar{width:76px;}
 .topbar.tb-prog-off .prog-wrap{display:none;}
+/* Applied by fitTopbar() when the right-hand side runs out of room: the visitor
+   count goes first, then buttons drop to icons and the nickname hides. The
+   sign-in button never gives way; it is the only way in */
+#authSlot{flex:none;}
+#authSlot button{white-space:nowrap;}
+.topbar.tb-pv-off .pv-badge{display:none;}
+.topbar.tb-tight{gap:8px;}
+.topbar.tb-tight .brand{min-width:34px;}
+.topbar.tb-tight .wa-nick{display:none;}
+.topbar.tb-tight .share-lesson-btn,.topbar.tb-tight .mark-btn{
+  flex:none;width:36px;height:36px;padding:0;gap:0;justify-content:center;font-size:0;
+}
+.topbar.tb-tight .share-lesson-btn svg{width:16px;height:16px;}
+.topbar.tb-tight .mark-btn::before{content:"↺";font-size:16px;line-height:1;}
+@media(max-width:340px){.topbar.tb-tight{gap:5px;padding:0 10px;}}
 .cert-link{
   display:none;
   font-size:12px;font-weight:700;white-space:nowrap;
@@ -477,7 +492,7 @@ body.sb-resizing iframe{pointer-events:none;}
   border:1px solid var(--border);background:var(--side);
   border-radius:9px;padding:6px 14px;
   font-size:12px;font-weight:700;color:var(--text-sub);
-  cursor:pointer;white-space:nowrap;transition:all .2s;
+  cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background-color .2s;
 }
 .mark-btn.visible{display:flex;}
 .mark-btn:hover{border-color:#ef4444;color:#ef4444;}
@@ -486,7 +501,7 @@ body.sb-resizing iframe{pointer-events:none;}
   border:1px solid var(--border);background:var(--side);
   border-radius:9px;padding:6px 14px;
   font-size:12px;font-weight:700;color:var(--text-sub);
-  cursor:pointer;white-space:nowrap;transition:all .2s;
+  cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background-color .2s;
 }
 .share-lesson-btn:hover{border-color:var(--accent);color:var(--accent);}
 .share-lesson-btn svg{width:13px;height:13px;}
@@ -667,7 +682,12 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   .menu-btn{display:flex;}
   /* Here the sidebar is a drawer — there is no column to fill, and holding one
      would leave room for nothing but the menu button and the brand name */
-  .brand{min-width:0;}
+  /* On narrow screens the brand name truncates first, down to this width;
+     only then do the buttons drop to icons */
+  .brand{min-width:130px;flex-shrink:1;}
+  .brand>div:last-child{min-width:0;}
+  .brand-name,.brand-sub{overflow:hidden;text-overflow:ellipsis;}
+  .crumb{flex-shrink:9999;}
   .prog-wrap{display:none;}
   .sidebar{
     position:fixed;top:var(--topbar-h);bottom:0;left:0;z-index:40;
@@ -1058,7 +1078,14 @@ body{overflow:auto;}
     var crumb = document.getElementById('crumb');
     var prog = document.querySelector('.prog-wrap');
     var right = document.getElementById('shareLesson');
-    if(!tb || !crumb || !prog || !right) return;
+    var auth = document.getElementById('authSlot');
+    if(!tb || !crumb || !prog || !right || !auth) return;
+    /* The right-hand buttons must stay on screen: make room first, then measure */
+    tb.classList.remove('tb-pv-off', 'tb-tight');
+    var limit = tb.clientWidth - (window.innerWidth > 900 ? 20 : 14) + 1;  /* minus the right padding of .topbar */
+    ['tb-pv-off', 'tb-tight'].forEach(function(c){
+      if(auth.getBoundingClientRect().right > limit) tb.classList.add(c);
+    });
     /* Measure both bounds while the layout is still settled, then let the
        breadcrumb loose to read its natural width. The other order lets a very
        long title shove the button group out of the viewport, which skews the
@@ -1078,13 +1105,21 @@ body{overflow:auto;}
       tb.classList.add('tb-prog-sm');
       if(want > room()) tb.classList.add('tb-prog-off');
     }
-    crumb.style.maxWidth = Math.max(0, room()) + 'px';
+    var fits = Math.max(0, room()), first = crumb.firstElementChild;
+    /* On narrow screens, if even the chapter name will not fit whole, show none of it */
+    if(window.innerWidth <= 900 && first && first.offsetWidth > fits) fits = 0;
+    crumb.style.maxWidth = fits + 'px';
   }
   window.addEventListener('resize', fitTopbar);
-  /* The signed-in state arrives late; one more button up there rewrites the room */
+  /* The sign-in button, the visitor count and the undo button all turn up late, and
+     each one changes the room available. Measure on the next frame: resizing them
+     inside the callback makes the browser report a loop */
   if(window.ResizeObserver){
-    var authBox = document.getElementById('authSlot');
-    if(authBox) new ResizeObserver(fitTopbar).observe(authBox);
+    var lateBox = new ResizeObserver(function(){ requestAnimationFrame(fitTopbar); });
+    ['authSlot', 'pvBadge', 'markDone'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) lateBox.observe(el);
+    });
     /* --sidebar-w changes every frame while dragging. Observing the actual box
        also covers restoring a saved width and double-click reset. */
     var sidebarBox = document.querySelector('.sidebar');
@@ -1166,7 +1201,7 @@ body{overflow:auto;}
     var isDone = !!progress[file];
     var md = document.getElementById('markDone');
     md.classList.toggle('visible', isDone);
-    md.textContent = 'Mark Incomplete';
+    md.textContent = md.title = 'Mark Incomplete';
     var lb = document.getElementById('learnedBtn');
     lb.classList.toggle('done', isDone);
     if(!isDone) lb.classList.remove('fire');   // so the effect can replay after undo

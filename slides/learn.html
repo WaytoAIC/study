@@ -161,6 +161,20 @@ body{
 /* 顶栏挤不下时的两档让步，由 fitTopbar() 按实测空间挂上来 */
 .topbar.tb-prog-sm .prog-bar{width:76px;}
 .topbar.tb-prog-off .prog-wrap{display:none;}
+/* 右边放不下时由 fitTopbar() 挂上：先收访问人数，再把按钮收成图标、昵称收起。
+   登录按钮从不让位，它是唯一的登录入口 */
+#authSlot{flex:none;}
+#authSlot button{white-space:nowrap;}
+.topbar.tb-pv-off .pv-badge{display:none;}
+.topbar.tb-tight{gap:8px;}
+.topbar.tb-tight .brand{min-width:34px;}
+.topbar.tb-tight .wa-nick{display:none;}
+.topbar.tb-tight .share-lesson-btn,.topbar.tb-tight .mark-btn{
+  flex:none;width:36px;height:36px;padding:0;gap:0;justify-content:center;font-size:0;
+}
+.topbar.tb-tight .share-lesson-btn svg{width:16px;height:16px;}
+.topbar.tb-tight .mark-btn::before{content:"↺";font-size:16px;line-height:1;}
+@media(max-width:340px){.topbar.tb-tight{gap:5px;padding:0 10px;}}
 .cert-link{
   display:none;
   font-size:12px;font-weight:700;white-space:nowrap;
@@ -472,7 +486,7 @@ body.sb-resizing iframe{pointer-events:none;}
   border:1px solid var(--border);background:var(--side);
   border-radius:9px;padding:6px 14px;
   font-size:12px;font-weight:700;color:var(--text-sub);
-  cursor:pointer;white-space:nowrap;transition:all .2s;
+  cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background-color .2s;
 }
 .mark-btn.visible{display:flex;}
 .mark-btn:hover{border-color:#ef4444;color:#ef4444;}
@@ -481,7 +495,7 @@ body.sb-resizing iframe{pointer-events:none;}
   border:1px solid var(--border);background:var(--side);
   border-radius:9px;padding:6px 14px;
   font-size:12px;font-weight:700;color:var(--text-sub);
-  cursor:pointer;white-space:nowrap;transition:all .2s;
+  cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background-color .2s;
 }
 .share-lesson-btn:hover{border-color:var(--accent);color:var(--accent);}
 .share-lesson-btn svg{width:13px;height:13px;}
@@ -658,7 +672,11 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   .topbar{padding:0 14px;}
   .menu-btn{display:flex;}
   /* 侧栏在这个宽度是抽屉，没有那格可占；再占着就只剩菜单键和品牌名了 */
-  .brand{min-width:0;}
+  /* 窄屏先让品牌名省略，省到这个宽度还不够，才轮到按钮收成图标 */
+  .brand{min-width:130px;flex-shrink:1;}
+  .brand>div:last-child{min-width:0;}
+  .brand-name,.brand-sub{overflow:hidden;text-overflow:ellipsis;}
+  .crumb{flex-shrink:9999;}
   .prog-wrap{display:none;}
   .sidebar{
     position:fixed;top:var(--topbar-h);bottom:0;left:0;z-index:40;
@@ -1053,7 +1071,14 @@ body{overflow:auto;}
     var crumb = document.getElementById('crumb');
     var prog = document.querySelector('.prog-wrap');
     var right = document.getElementById('shareLesson');
-    if(!tb || !crumb || !prog || !right) return;
+    var auth = document.getElementById('authSlot');
+    if(!tb || !crumb || !prog || !right || !auth) return;
+    /* 右边的按钮不能被挤出屏幕，所以先腾地方，再量下面的边界 */
+    tb.classList.remove('tb-pv-off', 'tb-tight');
+    var limit = tb.clientWidth - (window.innerWidth > 900 ? 20 : 14) + 1;  /* 减掉 .topbar 的右内边距 */
+    ['tb-pv-off', 'tb-tight'].forEach(function(c){
+      if(auth.getBoundingClientRect().right > limit) tb.classList.add(c);
+    });
     /* 先在稳定状态下量两个边界，再放开面包屑量它想要多宽：
        顺序反了的话，超长标题会把按钮组顶出视口，右界就量歪了 */
     var left = crumb.getBoundingClientRect().left;
@@ -1071,13 +1096,20 @@ body{overflow:auto;}
       tb.classList.add('tb-prog-sm');
       if(want > room()) tb.classList.add('tb-prog-off');
     }
-    crumb.style.maxWidth = Math.max(0, room()) + 'px';
+    var fits = Math.max(0, room()), first = crumb.firstElementChild;
+    /* 窄屏上连篇章名都放不全，就整条不显示，不露半个字 */
+    if(window.innerWidth <= 900 && first && first.offsetWidth > fits) fits = 0;
+    crumb.style.maxWidth = fits + 'px';
   }
   window.addEventListener('resize', fitTopbar);
-  /* 登录态是后到的，右上角多一个按钮就会改写可用空间 */
+  /* 登录按钮、访问人数、「标为未学会」都是后到的，哪个冒出来都会改写可用空间。
+     排到下一帧再量：在回调里直接改它们的宽度，浏览器会报循环 */
   if(window.ResizeObserver){
-    var authBox = document.getElementById('authSlot');
-    if(authBox) new ResizeObserver(fitTopbar).observe(authBox);
+    var lateBox = new ResizeObserver(function(){ requestAnimationFrame(fitTopbar); });
+    ['authSlot', 'pvBadge', 'markDone'].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) lateBox.observe(el);
+    });
     /* --sidebar-w 在拖拽期间每一帧都变；观察实际宽度，比从另一个脚本里
        手动调用更稳，恢复已保存宽度和双击复位也不会漏。 */
     var sidebarBox = document.querySelector('.sidebar');
@@ -1158,7 +1190,7 @@ body{overflow:auto;}
     var isDone = !!progress[file];
     var md = document.getElementById('markDone');
     md.classList.toggle('visible', isDone);
-    md.textContent = '标为未学会';
+    md.textContent = md.title = '标为未学会';
     var lb = document.getElementById('learnedBtn');
     lb.classList.toggle('done', isDone);
     if(!isDone) lb.classList.remove('fire');   // 撤销后要能再播一次动效
