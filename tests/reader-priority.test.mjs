@@ -275,6 +275,9 @@ test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手�
 /* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名、分组、顺序会被悄悄改回去 */
 test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名和简介就是课页的标题和一句话速览', () => {
   const PARTS = { 'p-learn': [2, 3, 3, 3, 3, 6, 6, 4], 'p-codex': [5, 4, 3, 5, 3, 3, 4, 3, 2] };   // 每组几节
+  /* 用字写的节数，上面的分组一变就要跟着改 */
+  const SAID = { zh: /。三十节课分别讲/, en: /\. Thirty lessons cover/, ko: /\. 서른 개 수업에서/ };
+  assert.match(read('slides/0-how.html'), /<a href="learn-1\.html">AI 教我学习<\/a> 这一章：三十节课分别讲/, '「怎样学，知识才能过脑子」那页写的节数');
   for (const lang of Object.keys(LANGS)) {
     const { parts } = reader(lang);
     for (const [id, sizes] of Object.entries(PARTS)) {
@@ -283,6 +286,11 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
       const groups = [...part.topics].map(t => [...t.lessons]), lessons = groups.flat();
       assert.deepEqual(groups.map(g => g.length), sizes, `${lang} ${id} 分组`);
       assert.deepEqual(lessons.map(l => l.file), lessons.map((_, i) => id === 'p-learn' ? `learn-${i < 29 ? i + 1 : 34}.html` : `codex-${String(i + 1).padStart(2, '0')}.html`), `${lang} ${id} 顺序`);
+      if (id === 'p-learn') {
+        /* 前 11 节必学，后加的 19 节只标建议 */
+        assert.deepEqual(lessons.map(l => l.priority), lessons.map((_, i) => i < 11 ? 'must' : 'should'), `${lang} ${id} 档位`);
+        assert.match(part.desc, SAID[lang], `${lang} ${id} 简介里写的节数`);
+      }
       for (const l of lessons) {
         const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
         const doc = createDocument(read('slides/' + page)), text = q => doc.querySelectorAll(q)[0].textContent.replace(/\s+/g, ' ').trim();
