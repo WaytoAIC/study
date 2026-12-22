@@ -280,7 +280,8 @@
     html += '</div>';
     box.innerHTML = html;
 
-    var main = document.querySelector('main.lesson') || document.body;
+    /* 本站的页正文是 main.lesson，原课多半是 article.lesson；都要认，不然会插到 body 外面，窄屏上压住正文 */
+    var main = document.querySelector('main.lesson, article.lesson') || document.body.lastElementChild;
     main.parentNode.insertBefore(box, main.nextSibling);
   }
 

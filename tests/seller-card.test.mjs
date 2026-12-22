@@ -65,6 +65,18 @@ test('配色用站里的蓝，深色另有一档；外框和知识点关联同�
   assert.deepEqual([...new Set(css.match(/#[0-9a-f]{3,6}\b/g))].sort(), ['#1c1c1e', '#2563eb', '#60a5fa', '#fff']);
 });
 
+test('知识点关联紧跟在正文后面；原课页的正文是 article.lesson，也不能掉到 body 外面去压住正文', () => {
+  const files = [...new Set(source.match(/'[^' /]+\.html'/g).map(s => s.slice(1, -1)))];
+  const pages = files.map(file => [file, open(file).document]).filter(([, d]) => d.querySelector('.aic-rel'));
+  assert.ok(pages.length >= 30, String(pages.length));
+  for (const [file, d] of pages) {
+    const rel = d.querySelector('.aic-rel');
+    assert.ok(rel.closest('body'), file);
+    assert.ok(rel.previousElementSibling.classList.contains('lesson'), file);
+  }
+  assert.ok(pages.filter(([, d]) => d.querySelector('article.lesson')).length >= 6);
+});
+
 test('季度同步先列出源页变更，再改同步锚点；反过来就是自己跟自己比，永远列不出来', () => {
   const sync = readFileSync(url('../scripts/upstream-sync.sh'), 'utf8');
   const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^[^#\n]*\bsed [^\n]*上次同步上游/m);
