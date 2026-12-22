@@ -100,7 +100,6 @@ window.COURSE = {
         {
           id: 't-learn-source',
           title: '核对原文',
-          desc: '怎么把出处、版本和改动对回原文',
           lessons: [
             { file: 'learn-12.html', title: '让 AI 给每条判断标出原文位置', desc: 'AI 的每一条判断都要能指回原文的确切位置。指不回去的那几条，先别拿来做决定。', tag: '阅读', navTitle: '标出原文位置' },
             { file: 'learn-13.html', title: '让 AI 先确认我手上是哪一版', desc: '同一个文件名下可能是两份不同的东西。先确认手上这份的日期和来源，后面的判断只认这一版。', tag: '阅读', navTitle: '确认是哪一版' },
@@ -110,7 +109,6 @@ window.COURSE = {
         {
           id: 't-learn-keep',
           title: '让知识留下来',
-          desc: '取出来，以及写在对话外面',
           lessons: [
             { file: 'learn-15.html', title: '合上材料，让 AI 考我一次', desc: '取出来这个动作本身在加固记忆，重读加固的是眼熟。', tag: '记忆', navTitle: '合上材料考我' },
             { file: 'learn-16.html', title: '让 AI 每次换一道没见过的新题', desc: '固定的旧题会被背熟。AI 的独特价值是能无限次出新题，而复习要放在快忘的时候。', tag: '记忆', navTitle: '每次换道新题' },
@@ -123,7 +121,6 @@ window.COURSE = {
         {
           id: 't-learn-check',
           title: '自查与避坑',
-          desc: '怎么知道自己真会了，以及三个坑',
           lessons: [
             { file: 'learn-21.html', title: '让 AI 像外行一样追问我', desc: '让它只带初中知识来追问。读完能拿一个概念跑一遍，看自己卡在第几问。', tag: '自查', navTitle: '外行式追问' },
             { file: 'learn-22.html', title: '让 AI 改一个条件，再考我一次', desc: '一道原题加三种变体，看同一套背下来的步骤在哪一步失去依据。', tag: '自查', navTitle: '改个条件再考' },
@@ -136,7 +133,6 @@ window.COURSE = {
         {
           id: 't-learn-plan',
           title: '给自己设计一门课',
-          desc: '把这些动作排进自己的路径',
           lessons: [
             { file: 'learn-27.html', title: '让 AI 按我的目标筛掉暂时用不上的材料', desc: '材料按知识完整性编排，你的时间按自己的目标编排。读完能写出一句别人看得见的目标，拿它筛材料。', tag: '规划', navTitle: '按目标筛材料' },
             { file: 'learn-28.html', title: '让 AI 用一个成品检查我会不会', desc: '里程碑到期那天要交一个别人看得见的东西，开工之前先跑一次前置自测。', tag: '规划', navTitle: '用成品检查' },

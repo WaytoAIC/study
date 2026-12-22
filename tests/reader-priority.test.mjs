@@ -301,6 +301,36 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
   }
 });
 
+/* 没收进目录的几节讲的是本站没有的助手。上游原文里有两处指过去，原文不改；同步后要是多出来，得先看一眼 */
+test('《AI 教我学习》课页里指到目录外的课，只有已知的两处', () => {
+  for (const lang of Object.keys(LANGS)) {
+    const files = [...reader(lang).parts.find(p => p.id === 'p-learn').topics].flatMap(t => [...t.lessons].map(l => l.file)), out = [];
+    for (const f of files) {
+      const page = read('slides/' + (lang === 'zh' ? f : f.replace('.html', `.${lang}.html`)));
+      for (const m of page.matchAll(/href="(learn-\d+)(?:\.en|\.ko)?\.html["#?]/g)) if (!files.includes(m[1] + '.html')) out.push(f.replace('.html', '') + ' → ' + m[1]);
+    }
+    assert.deepEqual(out, ['learn-26 → learn-32', 'learn-34 → learn-35'], lang);
+  }
+});
+
+test('站点地图和目录一致：每节课每种语言各一条、语言互链齐全，《AI 教我学习》没收的几节不在里面', () => {
+  const CODE = { zh: 'zh-CN', en: 'en', ko: 'ko' }, url = (f, lang) => 'https://study.waytoaic.com/slides/' + (lang === 'zh' ? f : f.replace('.html', `.${lang}.html`));
+  const got = new Map();
+  for (const block of read('sitemap.xml').split('<url>').slice(1)) {
+    const loc = block.match(/<loc>([^<]+)<\/loc>/)[1];
+    assert.ok(!got.has(loc), loc + ' 写了两遍');
+    got.set(loc, [...block.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => m[1] + ' ' + m[2]));
+  }
+  const flat = Object.fromEntries(Object.keys(LANGS).map(lang => [lang, new Set(reader(lang).flat.map(l => l.file))]));
+  for (const f of flat.zh) {
+    const langs = Object.keys(LANGS).filter(lang => flat[lang].has(f));
+    const want = langs.length > 1 ? [...langs.map(lang => CODE[lang] + ' ' + url(f, lang)), 'x-default ' + url(f, 'zh')] : [];
+    for (const lang of langs) assert.deepEqual(got.get(url(f, lang)), want, url(f, lang));
+  }
+  const learn = [...got.keys()].filter(u => /\/learn-\d+\./.test(u)).sort();
+  assert.deepEqual(learn, Object.keys(LANGS).flatMap(lang => [...flat[lang]].filter(f => /^learn-\d/.test(f)).map(f => url(f, lang))).sort());
+});
+
 /* 卡片上的数字打开页面后会现算；标题、简介、搜索结果里的是写死的，目录一动就过时 */
 test('选路页写着的节数、课时和专题，跟目录算出来的一样，三种语言都查', () => {
   const ROUTES = ['use', 'pro', 'pm', 'build'], IDS = [...ROUTES, 'all'];

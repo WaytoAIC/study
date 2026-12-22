@@ -95,7 +95,6 @@ window.COURSE = {
         {
           id: 't-learn-source',
           title: 'Check the Source',
-          desc: 'How to check claims, versions, and edits against the source',
           lessons: [
             { file: 'learn-12.html', title: 'Have the AI pin each claim to the source', desc: 'Every claim from the AI must point back to an exact spot in the source. The ones that cannot, do not decide on them yet.', tag: 'Reading' },
             { file: 'learn-13.html', title: 'Let AI Confirm Which Version I Have First', desc: 'The same file name can hide two different documents. Confirm this copy’s date and source first. After that, every judgment only trusts this edition.', tag: 'Reading' },
@@ -105,7 +104,6 @@ window.COURSE = {
         {
           id: 't-learn-keep',
           title: 'Make It Stick',
-          desc: 'Pull it back out, and write it down outside the chat',
           lessons: [
             { file: 'learn-15.html', title: 'Close the Notes and Let AI Quiz Me', desc: 'The act of retrieving is what strengthens memory. Rereading strengthens familiarity.', tag: 'Memory' },
             { file: 'learn-16.html', title: 'Let AI Ask a New Question Every Time', desc: 'A fixed old question will be memorized. AI’s unique value is infinite new questions. Review belongs right when you are about to forget.', tag: 'Memory' },
@@ -118,7 +116,6 @@ window.COURSE = {
         {
           id: 't-learn-check',
           title: 'Self-Check and Pitfalls',
-          desc: 'How to know you really learned it, and three traps',
           lessons: [
             { file: 'learn-21.html', title: 'Have AI grill me like a layperson', desc: 'Have it grill you with only junior-high knowledge. After this page you can run one concept and see which question you stall on.', tag: 'Self-check' },
             { file: 'learn-22.html', title: 'Have AI change one condition and test me again', desc: 'One original plus three variants: watch where a memorized sequence loses its footing.', tag: 'Self-check' },
@@ -131,7 +128,6 @@ window.COURSE = {
         {
           id: 't-learn-plan',
           title: 'Design Your Own Course',
-          desc: 'Fit these moves into a path of your own',
           lessons: [
             { file: 'learn-27.html', title: 'Let AI Filter Out What You Do Not Need Yet', desc: 'Materials are arranged for completeness. Your hours should be arranged for your goal. After this page you can write one visible goal and use it to filter.', tag: 'Planning' },
             { file: 'learn-28.html', title: 'Let AI Check If I Can Do It with a Finished Piece', desc: 'On the day a milestone is due, you hand over something other people can see. Before you start, run a pre-check.', tag: 'Planning' },
