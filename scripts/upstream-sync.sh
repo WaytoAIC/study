@@ -70,10 +70,10 @@ for r in sorted(refs):
 missing = [f for f in set(re.findall(r"file: '([^']+)'", up)) if not os.path.exists('slides/' + f)]
 print('课程数据引用缺失页:', missing)
 PY
-# 头部元数据 = 框架层机械补丁：标题/canonical/hreflang/og/JSON-LD 换成本站、锁定课节声明（正文不动）；再从课程数据出 sitemap/llms
+# 头部元数据 = 框架层机械补丁：标题/canonical/hreflang/og/JSON-LD 换成本站、锁定课节声明（正文不动）；再从课程数据出 sitemap/llms 和首页课程地图
 python3 scripts/seo_heads.py --all
 node scripts/build-sitemap.mjs
 git add -A slides/ docs/ scripts/ 2>/dev/null || true
-git add sitemap.xml llms.txt robots.txt
+git add sitemap.xml llms.txt robots.txt index.html
 for f in slides/course-data.js slides/course-data.en.js slides/course-data.ko.js slides/nav-inject.js slides/auth.js; do node --check "$f"; done
 echo "合并已就绪（未提交）。接下来：本地起服务验证阅读器/登录墙/双轨 → git commit → git push → bash scripts/upstream-diff.sh"
