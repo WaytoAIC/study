@@ -73,6 +73,8 @@ PY
 # 头部元数据 = 框架层机械补丁：标题/canonical/hreflang/og/JSON-LD 换成本站、锁定课节声明（正文不动）；再从课程数据出 sitemap/llms
 python3 scripts/seo_heads.py --all
 node scripts/build-sitemap.mjs
+# 同步锚点：记下这次同步到上游哪个提交，upstream-diff.sh 据此列出带关联课/三问卡的源页有没有变更
+UPTIP=$(git rev-parse --short upstream/main); sed -i "" -E "s/上次同步上游: [0-9a-f]+/上次同步上游: $UPTIP/" docs/派生台账.md
 git add -A slides/ docs/ scripts/ 2>/dev/null || true
 git add sitemap.xml llms.txt robots.txt
 for f in slides/course-data.js slides/course-data.en.js slides/course-data.ko.js slides/nav-inject.js slides/auth.js; do node --check "$f"; done
