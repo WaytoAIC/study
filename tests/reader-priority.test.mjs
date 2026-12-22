@@ -261,3 +261,13 @@ test('不跑 JS 也看得到目录和档位：三个阅读页里的静态目录�
     assert.match(nav, new RegExp(`^\\s*<p>[^<]*${conf.tier.must}[^<]*${conf.tier.opt}`));
   }
 });
+
+test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手机上也看得到', () => {
+  for (const conf of Object.values(LANGS)) {
+    const page = read('slides/' + conf.page), head = page.slice(0, page.indexOf('</head>'));
+    const css = head.match(/<noscript><style>([^]*?)<\/style><\/noscript>/)[1];
+    assert.match(css, /\.sidebar\{position:static;transform:none;width:auto;height:auto;/, conf.page);
+    assert.match(css, /\.content,[^{]*\.menu-btn,[^{]*\.pr-toggle\{display:none;\}/, conf.page);
+    assert.ok(head.indexOf('<noscript><style>') > head.lastIndexOf('@media(max-width:900px)'), '写在手机样式后面才压得过它');
+  }
+});
