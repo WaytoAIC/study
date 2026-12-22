@@ -49,12 +49,15 @@ wr('slides/course-data.js', up)
 for p, b in [('slides/course-data.en.js', 'WaytoAIC · AI Commerce'), ('slides/course-data.ko.js', 'WaytoAIC · AI 커머스')]: wr(p, brand(rd(p), b))
 # 目录和顺序表交给 node 读，不用正则：上游有手写的单引号条目，也有脚本生成的双引号条目，还可能带转义
 def js(src): return json.loads(subprocess.run(['node', '-e', "console.log(JSON.stringify(require('vm').runInNewContext(require('fs').readFileSync(0, 'utf8'))))"], input=src, capture_output=True, text=True, check=True).stdout)
-def lessons(s): return js('var window = {}, location = { search: "?preview=1" }, localStorage = { getItem() {}, setItem() {} };' + s + ';window.COURSE_FLAT.map(l => l.file)')
-# 三份目录都核一遍：有课重复、课页不在、电商课丢了就停下；别的课少了只列出来，可能是上游自己撤的
-for l in ['', '.en', '.ko']:
-    p = 'slides/course-data%s.js' % l; now = lessons(rd(p)); lost = [f for f in lessons(head(p)) if f not in now]
-    bad = {'重复的课': sorted({f for f in now if now.count(f) > 1}), '课页不在': [f for f in now if not os.path.exists('slides/' + f[:-5] + l + '.html')], '丢了的电商课': [f for f in lost if f.startswith('aic-')]}
+def catalog(s): return js('var window = {}, location = { search: "?preview=1" }, localStorage = { getItem() {}, setItem() {} };' + s + ';[window.COURSE_FLAT.map(l => l.file), window.COURSE_DEFAULT_TRACK || ""]')
+def dup(fs): return sorted({f for f in fs if fs.count(f) > 1})
+def gone(fs, l=''): return [f for f in fs if not (f.endswith('.html') and os.path.isfile('slides/' + f[:-5] + l + '.html'))]
+def stop(p, bad):
     if any(bad.values()): sys.exit('%s 不对，先别提交: %s' % (p, {k: v for k, v in bad.items() if v}))
+# 三份目录都核一遍：有课重复、课页不在、电商课或默认轨丢了就停下；别的课少了只列出来，可能是上游自己撤的
+for l in ['', '.en', '.ko']:
+    p = 'slides/course-data%s.js' % l; (now, track), (was, was_track) = catalog(rd(p)), catalog(head(p)); lost = [f for f in was if f not in now]
+    stop(p, {'重复的课': dup(now), '课页不在': gone(now, l), '丢了的电商课': [f for f in lost if f.startswith('aic-')], '默认轨变了': [was_track, track] if track != was_track else []})
     if lost: print('%s 少了这些课，确认是上游撤的还是合并丢的: %s' % (p, lost))
 for p in glob.glob('slides/exam-*.html'):
     s = rd(p)
@@ -63,11 +66,13 @@ for p in glob.glob('slides/exam-*.html'):
     s = re.sub(r'https://(xueai\.miyang\.cn|xueai\.app)/slides/', 'https://study.waytoaic.com/slides/', s)
     # 标题 / og:site_name / hreflang 等页头元数据已并入 scripts/seo_heads.py（全站同一口径），这里不再单独处理
     wr(p, s)
-# 页面顺序表：取上游 SLIDE_ORDER，剔除不存在/被剔除的条目
+# 页面顺序表：取上游 SLIDE_ORDER，去掉本站不收的老年版和繁体页；其余的有重复、课页不在就停下
 upnav = subprocess.run(['git', 'show', 'upstream/main:slides/nav-inject.js'], capture_output=True, text=True).stdout
 ent = [(x['file'], x['title']) for x in js(re.search(r'const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);', upnav).group(1))]
-kept = [(f, t) for f, t in ent if not re.search(r'^elder|\.(tw|hk)\.', f) and os.path.exists('slides/' + f)]
-block = 'const SLIDE_ORDER = [\n' + ''.join("  { file: '%s', title: '%s', num: 0 },\n" % (f, t.replace('\\', '\\\\').replace("'", "\\'")) for f, t in kept) + '];'
+kept = [(f, t) for f, t in ent if not re.search(r'^elder|\.(tw|hk)\.', f)]
+stop('slides/nav-inject.js', {'重复的课': dup([f for f, t in kept]), '课页不在': gone([f for f, t in kept])})
+def q(v): return "'" + json.dumps(v, ensure_ascii=False)[1:-1].replace('\\"', '"').replace("'", "\\'") + "'"  # 单引号的 JS 字符串，换行、反斜杠都转义
+block = 'const SLIDE_ORDER = [\n' + ''.join('  { file: %s, title: %s, num: 0 },\n' % (q(f), q(t)) for f, t in kept) + '];'
 nav = rd('slides/nav-inject.js'); m2 = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', nav)
 wr('slides/nav-inject.js', nav[:m2.start()] + block + nav[m2.end():])
 # 上游依赖其后端的新脚本：缺什么就补空壳（与 ask-alice 同口径）

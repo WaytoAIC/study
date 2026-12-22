@@ -48,7 +48,8 @@ function sync(t, { upstream = {}, ours = {} }) {
 
   mkdirSync(up);
   git(up, 'init', '-q', '-b', 'main');
-  const pages = [[OURS, ''], [read(EN), '.en'], [read(KO), '.ko']].flatMap(([s, l]) => catalog(s).files.map(f => ['slides/' + f.replace(/\.html$/, l + '.html'), '']));
+  const pages = [[OURS, ''], [read(EN), '.en'], [read(KO), '.ko']].flatMap(([s, l]) => catalog(s).files.map(f => ['slides/' + f.replace(/\.html$/, l + '.html'), '']))
+    .concat(slideOrder(read(NAV)).map(([f]) => ['slides/' + f, '']));   // 顺序表里还有一张目录外的页
   commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '' }, '上次同步到这里');
   git(dir, 'clone', '-q', '-o', 'upstream', up, site);
   commit(site, {
@@ -69,6 +70,9 @@ function catalog(source) {
   vm.runInNewContext(source, { window, location: { search: '?preview=1' }, localStorage: { getItem: () => null, setItem() {} } });
   return { parts: window.COURSE.parts, files: Array.from(window.COURSE_FLAT, l => l.file), track: window.COURSE_DEFAULT_TRACK };
 }
+function slideOrder(source) {
+  return Array.from(vm.runInNewContext(source.match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1]), x => [x.file, x.title]);
+}
 const before = catalog(OURS);
 const aic = parts => JSON.stringify(parts.filter(p => p.id.startsWith('p-aic-')));
 
@@ -81,10 +85,11 @@ function checkCatalog(r, ...added) {
   assert.equal(now.track, 'aic');
   assert.equal(source.split('/* 默认轨道').length, 2, '默认轨那段只能有一份');
 }
-// 上游有两种写法：手写的用单引号，脚本生成的用双引号。课名里两种引号都可能出现，脚本还可能把汉字写成 \\u 转义
-const TITLE = `带 ' 和 " 的课名`;
+// 上游有两种写法：手写的用单引号，脚本生成的用双引号。课名里两种引号、反斜杠、换行都可能出现，脚本还可能把汉字写成 \\u 转义
+const TITLE = `带 ' 和 " 和 \\ 和\n换行的课名`;
 const ascii = s => JSON.stringify(s).replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-const lesson = f => `            { file: '${f}', title: '${TITLE.replace("'", "\\'")}', desc: '', tag: '入门' },\n`;
+const single = s => `'${JSON.stringify(s).slice(1, -1).replaceAll('\\"', '"').replaceAll("'", "\\'")}'`;
+const lesson = f => `            { file: '${f}', title: ${single(TITLE)}, desc: '', tag: '入门' },\n`;
 const generated = f => `            { "file": "${f}", "title": ${ascii(TITLE)}, "desc": "", "tag": "入门" },\n`;
 
 test('上游没改到同一处：电商篇章不会插两遍', t => {
@@ -108,10 +113,25 @@ test('同一节课我们和上游各加了一遍：停下来，并说出是哪�
   assert.match(r.stderr, /course-data\.en\.js.*'重复的课': \['both\.html'\]/);
 });
 
-test('上游的韩文目录收了一节没有韩文页的课：停下来，不把死链带上线', t => {
-  const r = sync(t, { upstream: { [KO]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + generated('no-page.html')) } });
+test('上游的韩文目录收了没有韩文页的课、写错后缀的课：停下来，不把死链带上线', t => {
+  const r = sync(t, { upstream: { [KO]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + generated('no-page.html') + generated('typo.htmX')), 'slides/typo.ko.html': '' } });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /course-data\.ko\.js.*'课页不在': \['no-page\.html'\]/);
+  assert.match(r.stderr, /course-data\.ko\.js.*'课页不在': \['no-page\.html', 'typo\.htmX'\]/);
+});
+
+test('上游也写了同名的默认轨注释、却没有那行设置：停下来，默认轨不能悄悄变', t => {
+  const r = sync(t, { upstream: { [ZH]: s => s.replace('\n/* ── 工具：扁平化', '\n/* 默认轨道：上游自己的说明 */\n\n/* ── 工具：扁平化') } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /course-data\.js.*'默认轨变了': \['aic', ''\]/);
+});
+
+test('上游的顺序表有重复、有课页不在的：停下来', t => {
+  const r = sync(t, { upstream: {
+    [NAV]: s => s.replace(/const SLIDE_ORDER = \[\n[\s\S]*?\n\];/, `const SLIDE_ORDER = [\n${lesson('a.html')}${lesson('a.html')}${generated('no-page.html')}${lesson('elder-1.html')}];`),
+    'slides/a.html': '<!DOCTYPE html>',
+  } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /nav-inject\.js.*'重复的课': \['a\.html'\], '课页不在': \['no-page\.html'\]/);
 });
 
 test('上游换了写法的课也进顺序表，单独打开时有上一节、下一节', t => {
@@ -120,6 +140,5 @@ test('上游换了写法的课也进顺序表，单独打开时有上一节、�
     'slides/a.html': '<!DOCTYPE html>', 'slides/b.html': '<!DOCTYPE html>',
   } });
   assert.equal(r.status, 0, r.stderr);
-  const order = vm.runInNewContext(r.out(NAV).match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1]);
-  assert.deepEqual(Array.from(order, x => [x.file, x.title]), [['a.html', TITLE], ['b.html', TITLE]]);
+  assert.deepEqual(slideOrder(r.out(NAV)), [['a.html', TITLE], ['b.html', TITLE]]);
 });
