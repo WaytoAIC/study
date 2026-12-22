@@ -285,3 +285,24 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：目录里的课名就是�
   }
   assert.ok(checked >= 43, `只查到 ${checked} 节`);
 });
+
+/* 卡片上的数字打开页面后会现算；标题、简介、搜索结果里的是写死的，目录一动就过时 */
+test('选路页写着的节数和课时，跟目录算出来的一样，三种语言都查', () => {
+  const ROUTES = ['use', 'pro', 'pm', 'build'], IDS = [...ROUTES, 'all'];
+  const nums = s => [...s.matchAll(/\d{2,}/g)].map(m => +m[0]);
+  for (const lang of Object.keys(LANGS)) {
+    const { parts } = reader(lang), html = read('slides/' + LANGS[lang].page.replace('learn', 'roadmap'));
+    /* 和 slides/build.js 的 routeCount 同一个算法 */
+    const count = id => parts.reduce((n, p) => n + p.topics.reduce((k, t) =>
+      k + (id === 'all' || (t.routes || p.routes || ROUTES).includes(id) ? t.lessons.length : 0), 0), 0);
+    const want = IDS.map(count), all = want[4];
+    const cards = [...html.matchAll(/data-route-id="(\w+)"[\s\S]*?data-route-count>\D*(\d+)[\s\S]*?data-route-hours>\D*(\d+)/g)];
+    assert.deepEqual(cards.map(m => [m[1], +m[2], +m[3]]), IDS.map((id, i) => [id, want[i], Math.round(want[i] / 6)]), lang + ' 卡片');
+    assert.deepEqual(nums(html.match(/<h1>(.*?)<\/h1>/)[1]), [all], lang + ' 标题');
+    assert.deepEqual(nums(html.match(/<p class="subtitle">(.*?)<\/p>/)[1]), [want[0], all], lang + ' 副标题');
+    assert.deepEqual(nums(html.match(/data-route-summary="all"[^>]*>(.*?)<\/p>/)[1]), [all - want[3]], lang + ' 全都要');
+    const intros = [...html.matchAll(/ (?:name|property)="(?:og:|twitter:)?description" content="([^"]+)"/g), ...html.matchAll(/"description":"([^"]+)"/g)].map(m => nums(m[1]));
+    assert.equal(intros.length, 4, lang + ' 简介有四处');
+    assert.deepEqual([...new Set(intros.flat())].sort((a, b) => a - b), want, lang + ' 简介');
+  }
+});

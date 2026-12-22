@@ -44,6 +44,57 @@ window.COURSE = {
       ],
     },
     {
+      id: 'p-learn',
+      num: 'How to Learn',
+      title: 'Let AI Teach Me: Treat It as a Teacher',
+      desc: 'Once any fact is one question away, how well you learn comes down to two things first: asking precisely and checking what comes back. Eleven lessons cover how to tell whether a piece of advice fits you, how to find your next question, the four parts a good question carries, how to get analogies built on what you already know, how to have it ask you one question at a time, the five kinds of information it most likely invents, three checks to run an answer through, when to go back to the source, how to take apart a clause you cannot read in four steps, which five concepts to learn before you start, and how to make it answer only from the source.',
+      color: '#b45309',
+      group: 'main',
+      routes: ['use', 'pro', 'pm', 'build'],
+      prologue: true,
+      topics: [
+        {
+          id: 't-learn-open',
+          title: 'Opening: Judgment Is What\'s Scarce',
+          desc: 'Once answers get cheap, what gets more valuable',
+          lessons: [
+            { file: 'learn-1.html', title: 'Let AI help me judge: is this advice for me?', desc: 'When AI says a yearly pass is a deal, it may only be a deal for people who actually go. Spell out your time, distance, and real habits — then the answer is helping you decide.', tag: 'Mindset' },
+            { file: 'learn-2.html', title: 'Let AI help me find what to ask next', desc: 'Getting an answer, spotting what\'s shaky, and writing the next question — those three layers are the split. When you\'re done, you\'ll see which layer you stop on.', tag: 'Mindset' },
+          ],
+        },
+        {
+          id: 't-learn-ask',
+          title: 'Asking: Turn the Lecture into a Quiz',
+          desc: 'What a single question should carry',
+          lessons: [
+            { file: 'learn-3.html', title: 'Let AI explain it for my situation', desc: 'Anchor, scene, a quiz, a warning — miss one, and the answer is missing a piece. Four template sentences you can copy and take.', tag: 'Asking' },
+            { file: 'learn-4.html', title: 'Let AI analogize with something I already know', desc: 'It doesn\'t know what you already know, so it pulls a source domain from the public question bank. Leave that slot empty in the question, fill it with something you already get.', tag: 'Asking' },
+            { file: 'learn-5.html', title: 'Let AI ask me one question at a time', desc: 'Turn the next inference into a question handed back to you, and keep the thinking on your side. When you\'re done, you can see which question you stall on.', tag: 'Asking' },
+          ],
+        },
+        {
+          id: 't-learn-guard',
+          title: 'Against Hallucination: Three Defenses',
+          desc: 'It sounds just as sure when it is wrong',
+          lessons: [
+            { file: 'learn-6.html', title: 'Let AI mark the five kinds of info it most likely invents', desc: 'In a paragraph that reads smoothly, five spots should be suspect by default. When you\'re done, you can point to where they are.', tag: 'Verification' },
+            { file: 'learn-7.html', title: 'Run the answer through three checks', desc: 'Ask for sources, cross-check, flag guesses. Same answer through three gates. Each one filters something different. After all three, one claim still needs you to open the source.', tag: 'Verification' },
+            { file: 'learn-8.html', title: 'This answer — should I check the source', desc: 'Decide by the stakes. The smoother and more complete the answer, the more you should pull one claim and check it against the source.', tag: 'Verification' },
+          ],
+        },
+        {
+          id: 't-learn-hard',
+          title: 'Hard Reading',
+          desc: 'How to take apart what you can\'t get through',
+          lessons: [
+            { file: 'learn-9.html', title: 'Have the AI unpack a clause I cannot read', desc: 'Ask for a map first, then find the snag, fill that one missing layer, and go back to the source. After four steps, you can say that sentence with no jargon.', tag: 'Reading' },
+            { file: 'learn-10.html', title: 'Have the AI tell me the five concepts I must know first', desc: 'Give it contents, abstract, conclusions, figures, then the body. Before you start, ask which five concepts you must know.', tag: 'Reading' },
+            { file: 'learn-11.html', title: 'Have the AI answer only from the source I pasted', desc: 'A paraphrase drops limiters, exceptions, and definitions that point elsewhere first — and that is the part that costs money.', tag: 'Reading' },
+          ],
+        },
+      ],
+    },
+    {
       id: 'p0',
       num: 'Part 0',
       title: 'For Those Meeting AI for the First Time',
@@ -1426,6 +1477,114 @@ window.COURSE = {
           desc: 'Five engineering views and a minimum copy list',
           lessons: [
             { file: 'dsh-29.html', title: 'Finale: Five Engineering Views — What Should We Copy?', desc: 'Five harnesses’ design-philosophy master table, plus a minimum copy list and a scale-trap list', tag: 'Finale' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'p-codex',
+      num: 'Special Topic',
+      title: 'Dissecting OpenAI Codex: Writing Security into the Type System',
+      desc: 'This chapter reads Rust source; skipping it won\'t affect anything that follows. Codex faces the same problem as everyone else: the model has to read files, run commands, and edit code, and nobody reviews those actions one by one. Its answer is to push constraints as far forward as they will go: whatever the compiler can enforce goes into types, whatever types can\'t enforce goes into code review, and whatever can\'t be settled at runtime goes to the sandbox and approvals. Following the source, this chapter takes apart the type system behind context injection, the three gates on Windows, a command policy that carries its own test cases, Guardian (one model approving another), and the diff format and code mode designed specifically for models, drawing evidence-based comparisons with DeepSeek Harness and Claude Code lesson by lesson.',
+      color: '#414b5a',
+      group: 'indie',
+      cluster: 'hardcore',
+      routes: [],
+      hardcore: true,
+      topics: [
+        {
+          id: 't-codex-loop',
+          title: 'Governance and the Loop',
+          desc: 'How many times one turn goes around inside, and who gets to call a stop',
+          lessons: [
+            { file: 'codex-01.html', title: 'New features find a crate first. core is last.', desc: 'Open the repo and your first move is dumping it into core. The repo writes that down as a ban: look for an existing non-core crate, or make a new one. Dependency direction keeps leaf types out of the kernel.', tag: 'Engineering' },
+            { file: 'codex-02.html', title: 'Three-layer Turn Loop: who gets to say continue', desc: 'What you see is one conversation turn. Inside, three loops stack: task shell, turn, sampling. Each layer answers only its own question. Control sits in one layer at a time.', tag: 'Architecture' },
+            { file: 'codex-03.html', title: 'The stream is still going. Tools already started.', desc: 'The model is still typing. The sound of reading a file already started. Sampling’s timing is: pin futures inside the stream, drain after it. Persist first, then wait for results.', tag: 'Architecture' },
+            { file: 'codex-04.html', title: 'Mid-turn interrupt: this turn, next turn, or refused', desc: 'The Agent is editing the third file. You see the direction drift and add: config in YAML. After Enter, is this sentence a start, an insert into the current turn, or a refusal on the spot? Core decides now. It does not wait for the model to speak.', tag: 'Architecture' },
+            { file: 'codex-05.html', title: 'After You Hit Cancel, How Each Layer Stands Down', desc: 'Tool failures go back to the model; only Esc stops the turn. A cancel token travels from the task to sampling to tools. Finished results stay in history; a hard abort after 100 ms cannot be undone.', tag: 'Architecture' },
+          ],
+        },
+        {
+          id: 't-codex-context',
+          title: 'Context',
+          desc: 'Who governs what gets put into the model\'s context',
+          lessons: [
+            { file: 'codex-06.html', title: 'Before You Stuff Context, Give It a Type', desc: 'Every injection is a type that knows its own role, marker, and body; assembly sorts by fields, and later the same marker pair claims it back', tag: 'Context' },
+            { file: 'codex-07.html', title: 'Write Context Governance into Code Review', desc: 'Length, frequency, prefix stability — things a compiler cannot prove — are held by six bans plus review rules', tag: 'Engineering' },
+            { file: 'codex-08.html', title: 'After the Window Fills, What Gets Cut and What Stays', desc: 'Three timings share one dispatcher; three implementations are picked by switches. The same summary, mid-turn, must sit as the last history item.', tag: 'Context' },
+            { file: 'codex-09.html', title: 'JSONL Is the Truth, SQLite Is the Mirror', desc: 'You closed the terminal yesterday. Today the list is still there, and you can keep editing the chat. Those two facts look like one store. On disk they ride two tracks. The upper track appends line by line. The lower track only copies the cover. After a mid-run power cut, what you can pick up is always the lines that already cleared the gate.', tag: 'Storage' },
+          ],
+        },
+        {
+          id: 't-codex-tools',
+          title: 'Tools',
+          desc: 'What the model can call, how calls run in parallel, and which door they leave through',
+          lessons: [
+            { file: 'codex-10.html', title: 'The tool list the model sees is computed for one sample', desc: 'Same chat, same config — the next sample may still add MCP names, a collab entry, or tool_search. What changed is which handlers this request is allowed to advertise.', tag: 'Tools' },
+            { file: 'codex-11.html', title: 'Tell the model it can go parallel — a lock keeps the floor', desc: 'What the model sees, what actually runs, and what history records are three different orders. One flag lets a response emit many calls. One read-write lock decides who can stack in.', tag: 'Tools' },
+            { file: 'codex-12.html', title: 'One door: a command forks by features', desc: 'The model only sees exec_command and write_stdin. After the door, tty, remote env, and a 150ms window send the same command to PTY, pipe, exec-server, or the retry gate.', tag: 'Execution' },
+          ],
+        },
+        {
+          id: 't-codex-sandbox',
+          title: 'Sandbox',
+          desc: 'The gates a command has to pass before it runs',
+          lessons: [
+            { file: 'codex-13.html', title: 'Sandbox manager: compile a permission profile into one command', desc: 'Workspace writable, network tightened. The same git status gets sandbox-exec on Mac, a helper on Linux, and may walk out unchanged on Windows. The difference is the compiler.', tag: 'Sandbox' },
+            { file: 'codex-14.html', title: 'macOS: stitch a security policy into one string', desc: 'Seatbelt eats a string. That string is a static baseline plus freshly built read, write, and network sections. Paths stay out of that string and go in a param table beside it.', tag: 'Sandbox' },
+            { file: 'codex-15.html', title: 'Linux: build the view, then seccomp, then exec', desc: 'The same read: Mac returns Operation not permitted, Linux returns No such file or directory. Linux first swaps the file tree the process can see, then tightens which syscalls it can make.', tag: 'Sandbox' },
+            { file: 'codex-16.html', title: 'Windows: restricted token, firewall filter, and two dedicated system users', desc: 'How a platform without seatbelt or bubblewrap stacks a sandbox, and why AppContainer was turned down', tag: 'Sandbox' },
+            { file: 'codex-17.html', title: 'execpolicy: Let the Policy File Carry Its Own Tests', desc: 'Examples live in the rule itself and run at load time; prefix match is exact, and multiple rules take the strictest', tag: 'Policy' },
+          ],
+        },
+        {
+          id: 't-codex-approval',
+          title: 'Approval and Network',
+          desc: 'What can\'t be blocked goes to a person, or to another model',
+          lessons: [
+            { file: 'codex-18.html', title: 'Approval Policy: Same Command, Two Knobs Decide Whether to Ask', desc: 'Whether it asks by default is tied to the sandbox kind. After you say Yes once, what it remembers is the full command — or a prefix.', tag: 'Approval' },
+            { file: 'codex-19.html', title: 'Guardian: Let One Model Approve Another', desc: 'Four steps, fail-closed, split accounting for timeouts versus denials, and a circuit breaker counted by turn', tag: 'Approval' },
+            { file: 'codex-20.html', title: 'Network and Credential Proxy: The Key the Model Never Sees', desc: 'Outbound traffic has to clear several doors. The real token never enters the child process. What the model sees is a fake value and a 403.', tag: 'Network' },
+          ],
+        },
+        {
+          id: 't-codex-modelapi',
+          title: 'Interfaces Designed for Models',
+          desc: 'Formats a model can use well, and what happens when a program doesn\'t finish',
+          lessons: [
+            { file: 'codex-21.html', title: 'apply-patch: A Diff Designed for Models', desc: 'A line-number-free patch language: locate by context anchors, apply with four-level matching, and skip the disk write if a single file doesn’t match', tag: 'Tools' },
+            { file: 'codex-22.html', title: 'exec and wait: How an Unfinished Program Ends', desc: 'A V8 isolate with capabilities subtracted, and a long-task protocol that yields the cell when time runs out, then continues with wait', tag: 'Code Mode' },
+            { file: 'codex-23.html', title: 'Host Split: Who Holds the Program', desc: 'Last lesson was the semantics of exec and wait. This one asks something else: who does this JavaScript hang on, and once that hang-point moves, how do the failure domain and the ownership of state change.', tag: 'Code Mode' },
+          ],
+        },
+        {
+          id: 't-codex-extend',
+          title: 'Extensions',
+          desc: 'Plugging in other people\'s capabilities, sending out your own',
+          lessons: [
+            { file: 'codex-24.html', title: 'A Multi-agent Graph Must Be Persisted', desc: 'What you dispatch is a node; the edge is born Open. Mail enqueues first; followup is what wakes it. What you close is the edge; history stays.', tag: 'Multi-agent' },
+            { file: 'codex-25.html', title: 'What a hook can change is set by the event contract', desc: 'One turn walks eleven hooks. The protocol names four handler types; the runtime table only loads commands and MCP. Timeouts fail open. Teardown drops stdout.', tag: 'Extensions' },
+            { file: 'codex-26.html', title: 'MCP comes in: the model sees translated names', desc: 'Tools from an external server pass a translation layer before they reach the model’s eye. The skill catalog stays up; if MCP is missing, ask a person.', tag: 'Extensions' },
+            { file: 'codex-27.html', title: 'Migration only keeps fields that map', desc: 'Week one on Codex, the fear is whether last year’s hooks, MCP, and plugins are still there. Detect prints a list. Import only keeps the slice that maps.', tag: 'Extensions' },
+          ],
+        },
+        {
+          id: 't-codex-protocol',
+          title: 'Protocol and Interface',
+          desc: 'What the core and the shell say to each other, and how it shows up in a terminal',
+          lessons: [
+            { file: 'codex-28.html', title: 'SQ in, EQ out: two faces of the same thing', desc: 'Commands walk an in-process Submission Queue. Events walk an Event Queue that can be written as JSON. Rust calls it TurnStarted; disk still writes task_started.', tag: 'Protocol' },
+            { file: 'codex-29.html', title: 'The external protocol is a projection', desc: 'What the IDE sees is Thread / Turn / Item, not kernel EventMsg. A turn/start first returns a response, then pushes the event stream; approval is a reverse request — no reply, and this turn stalls.', tag: 'Protocol' },
+            { file: 'codex-30.html', title: 'How streaming output finalizes between two terminal regions', desc: 'The model pushes tokens out; the terminal is a character grid you cannot rewrite once it is written. Lines that will not change go to scrollback; the tail that still might change stays in the live cell; an unclosed table is held as a whole block.', tag: 'Interface' },
+          ],
+        },
+        {
+          id: 't-codex-closing',
+          title: 'Closing',
+          desc: 'Architecture written as checks, then a second look at two views of security',
+          lessons: [
+            { file: 'codex-31.html', title: 'Write architecture decisions as lint', desc: 'In the same AGENTS.md, a rule that has a command will light red on three operating systems. The one that is only a path — after a rename, nobody notices.', tag: 'Engineering' },
+            { file: 'codex-32.html', title: 'Two security lenses: one command, two verdicts', desc: 'Before anything happens, is there a door that can refuse? After it happens, can you rebuild the world the model saw? On the same dangerous command, these two lenses can agree — and they can also contradict.', tag: 'Security' },
           ],
         },
       ],
