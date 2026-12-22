@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # upstream-diff.sh —— 派生页脱钩巡检
-# 用法：季度 merge 上游后，在仓库根目录跑 `bash scripts/upstream-diff.sh`
+# 用法：季度同步时 upstream-sync.sh 会自己跑一遍（带 --no-fetch，不重新拉上游）；
+#       平时想看上游动了哪些页，在仓库根目录跑 `bash scripts/upstream-diff.sh`
 # 逻辑：读 docs/派生台账.md 的表格行，对每个派生对检查
 #       源页在「派生时版本 → upstream/main」之间是否有变更；有则列出。
 set -euo pipefail
@@ -9,8 +10,10 @@ cd "$(git rev-parse --show-toplevel)"
 LEDGER="docs/派生台账.md"
 [ -f "$LEDGER" ] || { echo "找不到 $LEDGER"; exit 1; }
 
-echo "拉取 upstream ..."
-git fetch upstream --quiet
+if [ "${1:-}" != "--no-fetch" ]; then
+  echo "拉取 upstream ..."
+  git fetch upstream --quiet
+fi
 
 echo
 echo "══ 派生页脱钩巡检（$(git rev-parse --short upstream/main) @ upstream/main）══"
@@ -34,8 +37,9 @@ echo
 echo "══ 关联课、三问卡源页变更（自上次同步 $(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}')）══"
 LAST=$(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}')
 if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null; then
-  for f in $(grep -oE "^    '[^']+\.html': \{" slides/aic-rel.js | grep -oE "[^']+\.html"); do
-    [ -f "slides/$f" ] || continue
+  [ "$(git rev-parse "$LAST")" != "$(git rev-parse upstream/main)" ] || echo "（上次同步之后上游没有新提交。刚同步完的话，看同步脚本当时列出的结果）"
+  # aic-rel.js 里点到名的页都看：有三问卡的、登记了关联课的、被别的课引用的（页上会出「哪些课用到本节」）
+  for f in $(grep -oE "'[^' /]+\.html'" slides/aic-rel.js | tr -d "'" | sort -u); do
     git diff --quiet "$LAST" upstream/main -- "slides/$f" || echo "●  $f：源页有上游变更（核对关联说明和三问卡还对不对）"
   done
 else

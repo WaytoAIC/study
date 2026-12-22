@@ -65,6 +65,12 @@ test('配色用站里的蓝，深色另有一档；外框和知识点关联同�
   assert.deepEqual([...new Set(css.match(/#[0-9a-f]{3,6}\b/g))].sort(), ['#1c1c1e', '#2563eb', '#60a5fa', '#fff']);
 });
 
+test('季度同步先列出源页变更，再改同步锚点；反过来就是自己跟自己比，永远列不出来', () => {
+  const sync = readFileSync(url('../scripts/upstream-sync.sh'), 'utf8');
+  const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^[^#\n]*\bsed [^\n]*上次同步上游/m);
+  assert.ok(list > 0 && move > list, list + ' ' + move);
+});
+
 test('没登记的课页不出卡，知识点关联照旧；网址省了 .html 也认得', () => {
   const plain = open('aic-listing-1.html');
   assert.equal(plain.card, null);

@@ -73,9 +73,11 @@ PY
 # 头部元数据 = 框架层机械补丁：标题/canonical/hreflang/og/JSON-LD 换成本站、锁定课节声明（正文不动）；再从课程数据出 sitemap/llms
 python3 scripts/seo_heads.py --all
 node scripts/build-sitemap.mjs
-# 同步锚点：记下这次同步到上游哪个提交，upstream-diff.sh 据此列出带关联课/三问卡的源页有没有变更
+# 先按旧的同步锚点列出派生页、带关联课和三问卡的源页有没有变更，再把锚点改到这次同步的提交。
+# 顺序别反：先改锚点就成了自己跟自己比，永远列不出来。--no-fetch：比的就是刚合并的这一版
+bash scripts/upstream-diff.sh --no-fetch
 UPTIP=$(git rev-parse --short upstream/main); sed -i "" -E "s/上次同步上游: [0-9a-f]+/上次同步上游: $UPTIP/" docs/派生台账.md
 git add -A slides/ docs/ scripts/ 2>/dev/null || true
 git add sitemap.xml llms.txt robots.txt
 for f in slides/course-data.js slides/course-data.en.js slides/course-data.ko.js slides/course-priority.js slides/aic-rel.js slides/nav-inject.js slides/auth.js; do node --check "$f"; done
-echo "合并已就绪（未提交）。接下来：本地起服务验证阅读器/登录墙/双轨 → git commit → git push → bash scripts/upstream-diff.sh"
+echo "合并已就绪（未提交）。接下来：照上面列出的源页变更核对派生页和三问卡 → 本地起服务验证阅读器/登录墙/双轨 → git commit → git push"
