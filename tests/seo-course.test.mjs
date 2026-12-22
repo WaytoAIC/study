@@ -76,6 +76,12 @@ test('同名不同课的 6 页，中文和英韩互不声明译文；英韩之�
   }
 });
 
+test('站点地图认译文声明：换个属性顺序也认得，注释掉的、不是译文的、网址不对的都不算', () => {
+  const src = read('scripts/build-sitemap.mjs'), url = 'https://study.waytoaic.com/slides/x.en.html', ok = `<link rel="alternate" hreflang="en" href="${url}">`;
+  const declares = html => vm.runInNewContext(src.slice(src.indexOf('const attr ='), src.indexOf('const indexable')) + ';declares("x.html", "en", "x.en.html")', { head: () => html, HREFLANG: { en: 'en' }, SITE: 'https://study.waytoaic.com' });
+  assert.deepEqual([ok, `<link href="${url}" hreflang="en" rel="alternate">`, `<!-- ${ok} -->`, ok.replace('alternate', 'canonical'), ok.replace('x.en', 'y.en')].map(declares), [true, true, false, false, false]);
+});
+
 test('英文、韩文旧课之间的链接留在本语言，不跳到已经换掉的中文课', () => {
   for (const lang of ['en', 'ko']) for (const file of OLD_SEO)
     assert.deepEqual([...read('slides/' + named(file, lang)).split('</head>')[1].matchAll(/href="([^"#?]+)/g)]
@@ -85,7 +91,12 @@ test('英文、韩文旧课之间的链接留在本语言，不跳到已经换�
 test('全章目录页列的课和目录一样；18 讲都能回到它；两张辅助页有本站顶栏和备案号', () => {
   const guide = read('slides/seo-guide.html');
   assert.deepEqual([...guide.matchAll(/class="sc-guide-card" href="([^"]+)"/g)].map(m => m[1]), seo('zh'));
-  for (const file of seo('zh')) assert.match(read('slides/' + file), /<nav class="sc-breadcrumb"[^>]*><a href="seo-guide\.html">.*<a href="seo-guide\.html#agent">交给 Agent<\/a><\/nav>/, file);
+  for (const file of seo('zh')) {
+    const links = read('slides/' + file).match(/<a [^>]*href="seo-(guide|gallery)\.html[^>]*>[^<]*/g);
+    for (const text of ['href="seo-guide.html" target="_top">SEO 与 GEO · 本章目录', 'href="seo-guide.html#agent" target="_top">交给 Agent']) assert.ok(links.includes('<a ' + text), file + text);
+    // 在阅读页里点，要整页打开：装进框里的话，从目录点回同一节，外壳的网址没变，就不会重新装课
+    assert.deepEqual(links.filter(a => !a.includes('target="_top"')), [], file);
+  }
   assert.match(guide, /<section[^>]* id="agent"/);
   for (const page of ['seo-guide.html', 'seo-gallery.html']) assert.match(read('slides/' + page), /src="i18n\.js[^>]*>[\s\S]*src="nav-inject\.js/, page);
   for (const n of ['https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2026120136号-1<', 'webSearch?code=44030002017077" target="_blank" rel="noopener">粤公网安备44030002017077号<']) assert.ok(cut("bar.id = 'wa-icp-bar'", 'document.body.appendChild(bar)').includes(n), n);
