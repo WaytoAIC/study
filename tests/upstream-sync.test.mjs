@@ -92,6 +92,13 @@ const single = s => `'${JSON.stringify(s).slice(1, -1).replaceAll('\\"', '"').re
 const lesson = f => `            { file: '${f}', title: ${single(TITLE)}, desc: '', tag: '入门' },\n`;
 const generated = f => `            { "file": "${f}", "title": ${ascii(TITLE)}, "desc": "", "tag": "入门" },\n`;
 
+test('上游自己的维护脚本、编写记录不带进来', t => {
+  const r = sync(t, { upstream: { 'tools/a.py': 'x', 'docs/seo-geo/README.md': 'x', 'slides/new.css': 'x' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.out('slides/new.css'), 'x');
+  for (const f of ['tools/a.py', 'docs/seo-geo/README.md']) assert.throws(() => r.out(f), { code: 'ENOENT' }, f);
+});
+
 test('上游没改到同一处：电商篇章不会插两遍', t => {
   const r = sync(t, { upstream: { [ZH]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('up-a.html') + generated('up-b.html')), 'slides/up-a.html': '', 'slides/up-b.html': '' } });
   checkCatalog(r, 'up-a.html', 'up-b.html');
