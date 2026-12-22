@@ -5,9 +5,6 @@
  *   2) A 提到了 B，B 在哪 → needs（先懂这些）+ terms（本节提到的概念）
  *   3) 双向 = 只声明正向，反向（"哪些课用到本节"）由渲染器扫全表自动推导——
  *      单点维护：加一条正向声明，两头页面同时生效。
- *   4) 跨境卖家三问卡（维正 2026-09-10）→ biz，显示在课页标题下面。按中文文件名登记，
- *      每种语言各写一份：biz: { zh: {scene 对卖家意味着什么, example 什么时候会用到, skip 哪些可以跳过} }；
- *      英文页、韩文页要等写了 biz.en / biz.ko 才出卡，没写就不显示，不拿中文顶。
  *
  * 维护：只改本文件 AIC_REL 段。file 必须是 slides/ 下真实存在的页面。
  * 挂载：nav-inject.js 动态加载本文件，全部内容页（含原课 231 页被引用时）自动生效。
@@ -16,28 +13,6 @@
   'use strict';
 
   var REL = {
-    /* ── 跨境卖家三问卡：写法见 docs/内容口径台账.md「写给卖家的写法规范」 ── */
-    'zero-0.html': {
-      biz: { zh: {
-        scene: '填表、翻评论、写文案、回邮件，这些每天占着你时间的活，说一句话就能让 AI 先做一版，你再改。看完这节，你会知道哪些活可以这样交出去。',
-        example: '有一堆英文差评要看时，整段贴给 AI，让它按问题归类、列成中文要点。课里把录音整理成会议纪要，用的是同一个办法。',
-        skip: '「不会编程，也能做出小工具」那个现场可以先跳过，不影响后面的课。' } } },
-    'zero-q-prompt.html': {
-      biz: { zh: {
-        scene: '同一个 AI，写出来的 Listing 和客服回复能不能直接用，多半看你交代得清不清楚。',
-        example: '写五点描述、回客户邮件、让 AI 拆竞品评论之前，先把背景、要求、限制这三块写清楚，再让它动手。',
-        skip: '面包店那个拼图玩一遍就行。网上几百字的提示词模板也不用收藏，会这三块就够。' } } },
-    'learn-1.html': {
-      biz: { zh: {
-        scene: 'AI 说某个类目能做、某种打法划算，说的往往是大多数卖家的情况。把你的预算、人手和底线交代清楚，它才是在替你算。',
-        example: '问「这个品要不要做」「要不要开沃尔玛」之前，先写清手里有多少钱、几个人、最多能亏多少。拿到回答，再让它标出哪几条是按你的情况说的。',
-        skip: '健身房年卡的故事快速看完就行，别跳过最后那两句可以整段抄走的提问。' } } },
-    '1-2-hallucination.html': {
-      biz: { zh: {
-        scene: 'AI 不知道的时候，也会给你一个听起来很像真的答案。竞品一个月卖多少、平台规定怎么写、佣金是几个点，都可能是它编的。',
-        example: 'AI 给出的具体数字、规则条文、竞品数据，先回平台后台或官方页面核一遍，再写进选品表。',
-        skip: '逐词生成的动画看一个案例就够，原理不用背。只要记住：碰到具体数字、出处、只有你自己店里才有的信息，就多核对一遍。' } } },
-
     /* ── 实战一 · Listing 与主图 ── */
     'aic-listing-1.html': {
       next: [
@@ -120,10 +95,7 @@
       needs: [{ file: '5-1.html', why: '通用版：上下文窗口的机制详解（本页为电商场景版）' }],
       next: [{ file: 'aic-team-2.html', why: '结论落背景包的完整做法' }],
       terms: [{ t: '上下文溢出的三种处理策略', file: '5-2.html' }],
-      biz: { zh: {
-        scene: '选品、文案、广告都挤在一个对话里聊，聊得越久，AI 越容易把你早先定的预算和要求忘掉。这节教你怎么把重要的事留住。',
-        example: '发现 AI 开始忘事、说重复话的时候，让它把已经定下的结论总结成几条，贴进一个新对话接着聊。',
-        skip: '原理可以跳过，想深挖再去看通用版。记住一件事一个对话、重要结论自己存下来就够。' } } },
+    },
     'aic-team-4.html': {
       needs: [
         { file: 'aic-team-1.html', why: '交接模板=固定化的任务交代' },
@@ -223,9 +195,6 @@
 
   var CUR = location.pathname.split('/').pop().split('?')[0];
   if (CUR && !/\.[a-z0-9]+$/i.test(CUR)) CUR += '.html'; // 托管美化 URL 补回扩展名
-  /* 页面是什么语言看文件名后缀，和 i18n.js 同一口径；不看读者偏好，免得英文标题配中文正文 */
-  var LANG = (CUR.match(/\.(en|ko)\.html$/) || [])[1] || 'zh';
-  var BASE = CUR.replace(/\.(en|ko)\.html$/, '.html');
 
   /* 反向推导：谁的 needs/next/terms 指向本页 */
   function backlinks() {
@@ -287,36 +256,6 @@
     main.parentNode.insertBefore(box, main.nextSibling);
   }
 
-  /* ── 跨境卖家三问卡：插在课页标题下面（阅读器里和单独打开都有）。
-     外框和下面「知识点关联」同一套，只把标题和边框换成站里的蓝；深色单独给一档亮蓝 ── */
-  function renderBiz() {
-    var b = REL[BASE] && REL[BASE].biz && REL[BASE].biz[LANG];
-    if (!b) return;
-    var T = { zh: ['跨境卖家这样用', '这节对卖家意味着什么', '你什么时候会用到', '哪些可以跳过'],
-              en: ['For cross-border sellers', 'What it means for sellers', 'When you will use it', 'What you can skip'],
-              ko: ['크로스보더 셀러를 위해', '셀러에게 의미하는 것', '언제 쓰게 되나', '건너뛰어도 되는 부분'] }[LANG];
-    var st = document.createElement('style');
-    st.textContent =
-      '.aic-biz{--biz:#2563eb;--biz-line:rgba(37,99,235,.28);margin:20px 0 8px;background:var(--card,#fff);border:1.5px solid var(--biz-line);border-radius:14px;padding:20px 24px;}' +
-      '[data-theme="dark"] .aic-biz{--biz:#60a5fa;--biz-line:rgba(96,165,250,.36);}' +
-      '.aic-biz-h{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--biz);margin-bottom:12px;}' +
-      '.aic-biz dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 20px;margin:0;}' +
-      '.aic-biz dt,.aic-biz dd{margin:0;line-height:1.75;color:var(--text,#1c1c1e);}' +
-      '.aic-biz dt{font-size:13px;font-weight:800;padding-top:1px;}' +
-      '.aic-biz dd{font-size:14.5px;}' +
-      '@media(max-width:600px){.aic-biz{padding:18px;}.aic-biz dl{grid-template-columns:1fr;gap:2px;}.aic-biz dd+dt{margin-top:10px;}}';
-    document.head.appendChild(st);
-    var box = document.createElement('div');
-    box.className = 'aic-biz';
-    box.innerHTML = '<div class="aic-biz-h">' + T[0] + '</div><dl>' +
-      [b.scene, b.example, b.skip].map(function (v, i) {
-        return v ? '<dt>' + T[i + 1] + '</dt><dd>' + v + '</dd>' : '';
-      }).join('') + '</dl>';
-    var head = document.querySelector('main.lesson > header, article.lesson > header, .lesson-header');
-    if (head && head.parentNode) head.parentNode.insertBefore(box, head.nextSibling);
-    else { var m = document.querySelector('main.lesson, article.lesson, .slide-container') || document.body; m.insertBefore(box, m.firstChild); }
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { renderBiz(); render(); });
-  else { renderBiz(); render(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+  else render();
 })();

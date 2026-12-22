@@ -9,8 +9,17 @@
         含 use「只想会用」→ 必学；含 pro「用到专业」→ 建议；其余 → 选修
    要调档位只改覆盖表。单独放一个文件，是因为英韩目录每季度整份取上游，写在里面会被冲掉。 */
 window.COURSE_PRIORITY_OVERRIDE = {
-  parts:   { 'p9': 'opt', 'p8': 'opt' },   // 一人公司 OPC、雷军创业课 → 选修（维正 2026-09-10）
-  topics:  {},                             // 写成 '篇章id/主题id'：主题 id 会重名，p2 和 p3 都有 t-security
+  parts:   {
+    'p9': 'opt', 'p8': 'opt',              // 一人公司 OPC、雷军创业课 → 选修（维正 2026-09-10）
+    'p-ds': 'opt', 'p-algo': 'opt'         // 数据结构、算法：写代码才用得上
+  },
+  topics:  {                               // 写成 '篇章id/主题id'：主题 id 会重名，p2 和 p3 都有 t-security
+    /* 小白三千问：34 个小问题，遇到了再查，不用从头学 */
+    'p0/t-zero-faq-usage': 'should', 'p0/t-zero-faq-basics': 'should', 'p0/t-zero-faq-myth': 'should', 'p0/t-zero-faq-money': 'should',
+    /* Vibe Coding、SEO 与 GEO：要自己做工具、做独立站时再学 */
+    'p7/t-vibe-why': 'should', 'p7/t-vibe-comm': 'should', 'p7/t-vibe-final': 'should',
+    'p-seo/t-seo-why': 'should', 'p-seo/t-seo-field': 'should'
+  },
   lessons: {}                              // 写中文文件名，三种语言一起生效
 };
 

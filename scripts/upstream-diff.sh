@@ -36,12 +36,12 @@ grep -E '^\| *aic-d-[^|]+\| *[^|]+\| *[0-9a-f]{40} *\|' "$LEDGER" | while IFS='|
 done
 echo
 LAST=$(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}' || true)   # 没有锚点也往下走，不中断同步
-echo "══ 关联课、三问卡源页变更（自上次同步 ${LAST}）══"
+echo "══ 关联课源页变更（自上次同步 ${LAST}）══"
 if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null; then
   [ "$(git rev-parse "$LAST")" != "$(git rev-parse upstream/main)" ] || echo "（上次同步之后上游没有新提交。刚同步完的话，看同步脚本当时列出的结果）"
-  # aic-rel.js 里点到名的页都看：有三问卡的、登记了关联课的、被别的课引用的（页上会出「哪些课用到本节」）
+  # aic-rel.js 里点到名的页都看：登记了关联课的、被别的课引用的（页上会出「哪些课用到本节」）
   for f in $(grep -oE "'[^' /]+\.html'" slides/aic-rel.js | tr -d "'" | sort -u); do
-    git diff --quiet "$LAST" upstream/main -- "slides/$f" || echo "●  ${f}：源页有上游变更（核对关联说明和三问卡还对不对）"
+    git diff --quiet "$LAST" upstream/main -- "slides/$f" || echo "●  ${f}：源页有上游变更（核对关联说明还对不对）"
   done
 else
   echo "（台账缺少「上次同步上游」锚点，跳过）"
