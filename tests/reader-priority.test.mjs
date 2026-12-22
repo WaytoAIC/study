@@ -298,6 +298,5 @@ test('底部上一节、下一节一节挨一节，先后跟目录一样；目�
   const src = read('slides/nav-inject.js').match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1];
   const order = [...vm.runInNewContext(src)].map(x => x.file);
   const base = [...reader('zh').parts].filter(p => (p.track || 'base') === 'base').flatMap(p => [...p.topics].flatMap(t => [...t.lessons].map(l => l.file)));
-  const end = base.indexOf('lei-test.html') + 1;   // 目录外的页只有「完整目录」这一张，固定接在《创业成功率测试》后面
-  assert.deepEqual(order, [...base.slice(0, end), 'llm-story.html', ...base.slice(end)]);
+  assert.deepEqual(order, ['llm-story.html', ...base]);   // 目录外的页只有「完整目录」这一张，排在最前面
 });
