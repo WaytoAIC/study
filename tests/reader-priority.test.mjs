@@ -116,6 +116,14 @@ for (const [lang, L] of Object.entries(LANGS)) {
     }
   });
 
+  test(lang + '：篇章名、主题名放不下就折行，不因为旁边多了小标就截成省略号', () => {
+    for (const name of ['part-name', 'ttitle']) {
+      const css = read('slides/' + L.page).match(new RegExp('\\n\\.' + name + '\\{([^}]*)\\}'))[1];
+      assert.doesNotMatch(css, /nowrap|ellipsis|overflow:hidden/, name);
+      assert.match(css, /overflow-wrap:anywhere/, name);
+    }
+  });
+
   test(lang + '：只看必学藏掉别的档，刷新后还开着，关掉就恢复', () => {
     const r = reader(lang, { hash: '#zero-0.html' }), before = r.visible();
     assert.equal(r.$('mustOnly').parentElement.textContent.trim(), L.toggle);
