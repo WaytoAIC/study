@@ -540,6 +540,15 @@
   })();
   if (EMBED) return;
 
+  /* 菜单里每种语言点了去哪。这一页有没有译文看页头的 hreflang（上游课页自带，seo_heads.py 不会补；以后给电商课补译文，要在各语言页头自己加上）；
+     没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文） */
+  function langTarget(cur, id) {
+    if (id === 'zh' || document.querySelector('link[rel="alternate"][hreflang="' + id + '"]')) {
+      return { href: locFile(cur, id) + location.hash, home: false };
+    }
+    return { href: locFile('home.html', id), home: true };
+  }
+
   function injectSwitcher() {
     if (document.getElementById('lang-switcher')) return;
     /* 页面自带语言切换 UI 时，声明 data-no-floating-switcher 可禁用浮动切换器 */
@@ -575,8 +584,8 @@
 
     var langs = [
       { id: 'zh', label: '中文' },
-      { id: 'en', label: 'English' },
-      { id: 'ko', label: '한국어' }
+      { id: 'en', label: 'English', homeLabel: 'English (home)' },
+      { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
     ];
 
     var box = document.createElement('div');
@@ -606,7 +615,9 @@
         a.className = 'active';
         a.href = 'javascript:void(0)';
       } else {
-        a.href = locFile(cur, l.id) + location.hash;
+        var target = langTarget(cur, l.id);
+        a.href = target.href;
+        if (target.home) a.textContent = l.homeLabel;
         a.addEventListener('click', function () {
           try { localStorage.setItem('xueai_lang', l.id); } catch (e) {}
         });

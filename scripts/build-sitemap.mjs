@@ -4,16 +4,18 @@
  *
  * 数据源：slides/course-data.js（含 .en/.ko），用 vm 执行拿 window.COURSE；再跑 course-priority.js 补上档位。
  *   · 草稿篇章（draft:true）不进；页头带 noindex 的页不进；文件不存在的不进
- *   · 每节课三语 URL 互为 xhtml:link alternate，x-default 指中文
+ *   · 首页和每节课都是三语一组，互为 xhtml:link alternate，x-default 指中文
  *   · lastmod 取页头 JSON-LD 的 dateModified（没有就不写），保证同一份仓库跑几遍结果都一样
  * llms.txt：篇章 → 主题 → 课节链接清单，按「WaytoAIC 原创 / 原作·洛小山」两组署名；
  *   必学/建议/选修：整章同一档标在篇章后，一章里有几档就标到主题，主题里还有几档就标到课节。
+ * 最后带着跑 build-home.mjs：三语首页 HTML 里的课程地图也来自同一份课程数据，一起更新免得漏跑。
  * 用法：node scripts/build-sitemap.mjs（upstream-sync.sh 在 seo_heads.py 之后调用）
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { buildHome } from './build-home.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SLIDES = path.join(ROOT, 'slides');
@@ -66,19 +68,22 @@ for (const lang of Object.keys(LANGS)) {
 }
 
 // ── sitemap.xml ──
+// 首页打头：中文在根路径（记成空文件名），英韩是 slides/ 下的独立页
+const home = { zh: '' };
+for (const lang of ['en', 'ko']) if (indexable(`home.${lang}.html`)) home[lang] = `home.${lang}.html`;
+const loc = (f) => SITE + (f ? `/slides/${f}` : '/');
 const out = ['<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-  `  <url><loc>${SITE}/</loc></url>`];
-let n = 1;
-for (const variants of pages.values()) {
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
+let n = 0;
+for (const variants of [home, ...pages.values()]) {
   const alts = Object.entries(variants);
   const links = alts.length > 1
-    ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${SITE}/slides/${f}"/>`)
-      .concat(variants.zh ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/slides/${variants.zh}"/>`] : [])
+    ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${loc(f)}"/>`)
+      .concat('zh' in variants ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${loc(variants.zh)}"/>`] : [])
     : [];
   for (const [, f] of alts) {
-    const lm = lastmod(f);
-    out.push('  <url>', `    <loc>${SITE}/slides/${f}</loc>`, ...(lm ? [`    <lastmod>${lm}</lastmod>`] : []), ...links, '  </url>');
+    const lm = f && lastmod(f);
+    out.push('  <url>', `    <loc>${loc(f)}</loc>`, ...(lm ? [`    <lastmod>${lm}</lastmod>`] : []), ...links, '  </url>');
     n++;
   }
 }
@@ -106,7 +111,7 @@ const section = (list) => list.flatMap((part) => [
 const llms = [
   '# WaytoAIC 学习站',
   '',
-  '> 免费的 AI 学习站（study.waytoaic.com）：从大模型原理、提示词与上下文工程到 AI Agent，外加 AI×跨境电商实战篇章。每节课是一个独立 HTML 页；英文版与韩文版把后缀换成 `.en.html` / `.ko.html`。',
+  '> 免费的 AI 学习站（study.waytoaic.com）：从大模型原理、提示词与上下文工程到 AI Agent，外加 AI×跨境电商实战篇章。每节课是一个独立 HTML 页；原课的英文版与韩文版把后缀换成 `.en.html` / `.ko.html`，AI×跨境电商实战目前只有中文。',
   '',
   '原课内容来自开源项目 [itshen/learn-ai](https://github.com/itshen/learn-ai)（作者洛小山，AGPL-3.0），本站在其基础上二次开发并保持免费；站点源码 https://github.com/WaytoAIC/study 。引用原课内容请保留原作者署名，不得用于付费课程或付费社群。',
   '',
@@ -138,4 +143,6 @@ for (const lang of Object.keys(LANGS)) {
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/(id="navTree">)[^]*?(<\/nav>)/, (_, open, close) => `${open}<noscript>\n<p>${HOWTO[lang]}</p>\n${html}\n</noscript>${close}`));
 }
 
-console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 和三个阅读页的静态目录已更新`);
+const homes = buildHome();
+
+console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 和三个阅读页的静态目录已更新，首页${homes.length ? '改动 ' + homes.join(' ') : '无改动'}`);
