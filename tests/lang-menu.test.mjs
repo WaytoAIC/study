@@ -62,3 +62,15 @@ test('有译文的课照旧换到同一节，保留页内位置', () => {
   assert.equal(menuOf('zero-0.en.html').ko.href, 'zero-0.ko.html');
   assert.equal(menuOf('zero-0.en.html')['zh-CN'].href, 'zero-0.html');
 });
+
+test('有译文的页面，菜单一定去译文（漏写 hreflang 会悄悄改去首页）', () => {
+  const lost = [];
+  for (const file of pages) {
+    const menu = menuOf(file);
+    for (const lang of ['en', 'ko']) {
+      const own = file.replace(/(\.(en|ko))?\.html$/, `.${lang}.html`), href = menu[lang]?.href;
+      if (href && !href.startsWith('javascript:') && existsSync(new URL(own, slides)) && href !== own) lost.push(`${file} → ${href}`);
+    }
+  }
+  assert.deepEqual(lost, []);
+});
