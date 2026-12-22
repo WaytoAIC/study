@@ -121,4 +121,21 @@ const llms = [
 ];
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llms.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n');
 
-console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 已更新`);
+// ── 三个阅读页的静态目录：目录平时由页面脚本画，不跑 JS 的人和 Agent 只看得到这一份（D28）──
+const LABEL = { zh: { must: '必学', should: '建议', opt: '选修' }, en: { must: 'Core', should: 'Suggested', opt: 'Optional' }, ko: { must: '필수', should: '추천', opt: '선택' } };
+const HOWTO = {
+  zh: '课程分必学、建议、选修三档，标在篇章、主题或课名后面。时间不多就先学必学的，其余按需要挑。',
+  en: 'Lessons are marked Core, Suggested or Optional after the part, topic or lesson name. Short on time? Take the Core ones first and pick the rest as you need them.',
+  ko: '강의는 필수, 추천, 선택으로 나뉘며 파트나 주제, 강의 이름 뒤에 표시됩니다. 시간이 부족하면 필수부터 보고 나머지는 필요할 때 고르세요.',
+};
+for (const lang of Object.keys(LANGS)) {
+  const tag = (x) => ` [${LABEL[lang][x.priority]}]`;
+  const html = parts[lang].map((p) => `<h3>${p.num} · ${p.title}${mixed(p, p.topics) ? '' : tag(p)}</h3>` + p.topics.map((t) => {
+    const items = t.lessons.map((l) => `<li><a href="${localized(l.file, lang)}">${l.title}</a>${mixed(t, t.lessons) ? tag(l) : ''}</li>`);
+    return `<h4>${t.title}${mixed(p, p.topics) && !mixed(t, t.lessons) ? tag(t) : ''}</h4><ul>${items.join('')}</ul>`;
+  }).join('')).join('\n');
+  const file = path.join(SLIDES, localized('learn.html', lang));
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/(id="navTree">)[^]*?(<\/nav>)/, (_, open, close) => `${open}<noscript>\n<p>${HOWTO[lang]}</p>\n${html}\n</noscript>${close}`));
+}
+
+console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 和三个阅读页的静态目录已更新`);

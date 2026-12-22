@@ -244,3 +244,20 @@ test('llms.txt 和档位表一致，已发布的课一节不少', () => {
   }
   for (const l of r.flat) assert.ok(llms.includes(`/slides/${l.file})`), l.file);
 });
+
+test('不跑 JS 也看得到目录和档位：三个阅读页里的静态目录和数据一致，一节不少', () => {
+  for (const [lang, conf] of Object.entries(LANGS)) {
+    const nav = read('slides/' + conf.page).match(/id="navTree"><noscript>([^]*?)<\/noscript>/)[1], r = reader(lang);
+    assert.equal(nav.match(/<li>/g).length, r.flat.length);
+    for (const l of r.flat) assert.ok(nav.includes(`>${l.title}</a>`), l.file);
+    let part, topic;   // 档位标在哪一层就管到哪一层：课名后面有就用它，没有看主题，再没有看篇章
+    const got = [...nav.matchAll(/<(h3|h4|li)>([^]*?)<\/\1>/g)].flatMap(([, kind, inner]) => {
+      const tag = (inner.replace(/<[^>]+>/g, '').match(/ \[([^\]]+)\]$/) || [])[1];
+      if (kind === 'h3') { part = tag; return []; }
+      if (kind === 'h4') { topic = tag; return []; }
+      return [tag || topic || part];
+    });
+    assert.deepEqual(got, r.flat.map(l => conf.tier[l.priority]), lang + ' 静态目录的档位过期了，跑一遍 node scripts/build-sitemap.mjs');
+    assert.match(nav, new RegExp(`^\\s*<p>[^<]*${conf.tier.must}[^<]*${conf.tier.opt}`));
+  }
+});
