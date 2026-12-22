@@ -271,3 +271,17 @@ test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手�
     assert.ok(head.indexOf('<noscript><style>') > head.lastIndexOf('@media(max-width:900px)'), '写在手机样式后面才压得过它');
   }
 });
+
+/* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名会被悄悄改回去 */
+test('《AI 教我学习》《解剖 OpenAI Codex》：目录里的课名就是课页的标题', () => {
+  let checked = 0;
+  for (const lang of Object.keys(LANGS)) {
+    for (const l of reader(lang).flat.filter(l => /^(learn|codex)-\d+\.html$/.test(l.file))) {
+      const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
+      const [h1] = createDocument(read('slides/' + page)).querySelectorAll('h1');
+      assert.equal(l.title, h1.textContent.replace(/\s+/g, ' ').trim(), page);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 43, `只查到 ${checked} 节`);
+});
