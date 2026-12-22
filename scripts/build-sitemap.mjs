@@ -43,7 +43,9 @@ function head(file) {
   return headCache.get(file);
 }
 // 页头里写着「这种语言的版本就是那一页」，网址也要对得上
-const declares = (file, lang, other) => head(file).includes(` hreflang="${HREFLANG[lang]}" href="${SITE}/slides/${other}"`);
+const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+const declares = (file, lang, other) => [...head(file).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b[^>]*>/g)].some(([tag]) =>
+  attr(tag, 'rel') === 'alternate' && attr(tag, 'hreflang') === HREFLANG[lang] && attr(tag, 'href') === `${SITE}/slides/${other}`);
 const indexable = (file) => {
   const h = head(file);
   return h !== null && !/<meta name="robots" content="[^"]*noindex/.test(h);

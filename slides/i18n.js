@@ -542,8 +542,8 @@
 
   /* 菜单里每种语言点了去哪。这一页有没有译文看页头的 hreflang（上游课页自带，seo_heads.py 不会补；以后给电商课补译文，要在各语言页头自己加上）；
      没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文），也别把人带到同名的另一节课（「SEO 与 GEO」英韩旧 6 讲） */
-  function langTarget(page, cur, id) {
-    if (page.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
+  function langTarget(cur, id) {
+    if (document.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
       return { href: locFile(cur, id) + location.hash, home: false };
     }
     return { href: locFile('home.html', id), home: true };
@@ -555,25 +555,25 @@
     { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
   ];
 
-  /* 阅读页（learn*.html）有自己的语言按钮，只会按课名换语言。框里这节课没有那种语言的译文时，照上面同一条规矩去首页，
-     不然会落到阅读页的第一节，或者同名的另一节课 */
+  /* 阅读页（learn*.html）有自己的语言按钮，只会按课名换语言。有两类篇章中文和英韩对不上：电商实战课只有中文，
+     「SEO 与 GEO」中文 18 讲、英韩旧 6 讲。读到这些课就去首页，不然会落到阅读页的第一节，或者同名的另一节课。
+     点按钮那一刻看要读的是哪一节，不等课装好，没登录打不开的课也一样。
+     哪些篇章对不上，由 tests/lang-menu.test.mjs 拿每节课的页头核对 */
   function syncReaderLinks() {
     var box = document.getElementById('langSwitcher'), frame = document.getElementById('lessonFrame');
     if (!box || !frame) return;
-    function sync() {
-      var page = null;
-      try { page = frame.contentDocument; } catch (e) {}
-      if (!page || !page.querySelector('link[rel="canonical"]')) return;   // 课还没装进来
+    box.addEventListener('click', function () {
+      var find = function (file) { return (window.COURSE_FLAT || []).filter(function (l) { return l.file === file; })[0]; };
+      var lesson = find(decodeURIComponent(location.hash.slice(1)).trim()) || find(baseFile((frame.getAttribute('src') || '').split('?')[0]));
+      var apart = !!lesson && /^p-(seo$|aic-)/.test(lesson.partId);
       box.querySelectorAll('a').forEach(function (a) {
         var id = (/\.(en|ko)\.html/.exec(a.getAttribute('href')) || ['', 'zh'])[1];
         if (id === LANG) return;
-        var target = langTarget(page, 'learn.html', id);
-        a.setAttribute('href', target.href);
-        a.textContent = langs.filter(function (l) { return l.id === id; })[0][target.home ? 'homeLabel' : 'label'];
+        var home = apart && (id === 'zh' || LANG === 'zh');
+        a.setAttribute('href', home ? locFile('home.html', id) : locFile('learn.html', id) + location.hash);
+        a.textContent = langs.filter(function (l) { return l.id === id; })[0][home ? 'homeLabel' : 'label'];
       });
-    }
-    frame.addEventListener('load', sync);
-    box.addEventListener('click', sync, true);
+    }, true);   // 抢在开菜单、跳转之前
   }
 
   function injectSwitcher() {
@@ -637,7 +637,7 @@
         a.className = 'active';
         a.href = 'javascript:void(0)';
       } else {
-        var target = langTarget(document, cur, l.id);
+        var target = langTarget(cur, l.id);
         a.href = target.href;
         if (target.home) a.textContent = l.homeLabel;
         a.addEventListener('click', function () {

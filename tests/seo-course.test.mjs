@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { OLD_SEO } from './old-seo.mjs';
 
 /* 「SEO 与 GEO」中文 18 讲、英文韩文旧 6 讲。上游哪天补齐译文，这里会报错：
-   那时把 nav-inject.js 的 SEO_OLD、seo_heads.py 的 OLD_SEO 和这份测试一起收掉 */
+   那时把 nav-inject.js 的 SEO_OLD、seo_heads.py 的 OLD_SEO、tests/old-seo.mjs 和用到它的测试一起收掉 */
 const at = f => new URL('../' + f, import.meta.url), read = f => readFileSync(at(f), 'utf8');
 const named = (file, lang) => lang === 'zh' ? file : file.replace('.html', `.${lang}.html`);
 const nav = read('slides/nav-inject.js');
@@ -78,24 +78,28 @@ test('同名不同课的 6 页，中文和英韩互不声明译文；英韩之�
 
 test('英文、韩文旧课之间的链接留在本语言，不跳到已经换掉的中文课', () => {
   for (const lang of ['en', 'ko']) for (const file of OLD_SEO)
-    assert.deepEqual([...read('slides/' + named(file, lang)).matchAll(/href="((?:seo|geo)-[\w-]+\.html)/g)].map(m => m[1]), [], named(file, lang));
+    assert.deepEqual([...read('slides/' + named(file, lang)).split('</head>')[1].matchAll(/href="([^"#?]+)/g)]
+      .map(m => new URL(m[1], 'https://study.waytoaic.com/slides/').pathname).filter(p => /^\/slides\/(seo|geo)-[^.]+(\.html)?$/.test(p)), [], named(file, lang));
 });
 
 test('全章目录页列的课和目录一样；18 讲都能回到它；两张辅助页有本站顶栏和备案号', () => {
   const guide = read('slides/seo-guide.html');
   assert.deepEqual([...guide.matchAll(/class="sc-guide-card" href="([^"]+)"/g)].map(m => m[1]), seo('zh'));
-  for (const file of seo('zh')) assert.match(read('slides/' + file), /href="seo-guide\.html"/, file);
+  for (const file of seo('zh')) assert.match(read('slides/' + file), /<nav class="sc-breadcrumb"[^>]*><a href="seo-guide\.html">.*<a href="seo-guide\.html#agent">交给 Agent<\/a><\/nav>/, file);
+  assert.match(guide, /<section[^>]* id="agent"/);
   for (const page of ['seo-guide.html', 'seo-gallery.html']) assert.match(read('slides/' + page), /src="i18n\.js[^>]*>[\s\S]*src="nav-inject\.js/, page);
   for (const n of ['https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2026120136号-1<', 'webSearch?code=44030002017077" target="_blank" rel="noopener">粤公网安备44030002017077号<']) assert.ok(cut("bar.id = 'wa-icp-bar'", 'document.body.appendChild(bar)').includes(n), n);
 });
 
-/* 运维仓 D28：原课页不改，「交给 Agent」放在本章目录页；提示词里说到的两段，14 讲案例都有、基础四讲没有 */
+/* 运维仓 D28：原课页的正文不改，「交给 Agent」放在本章目录页，每讲顶上有直达链接；提示词里说到的几栏，课页里要真有 */
 test('本章目录页有「交给 Agent」：不跑脚本也读得到，四段都在，说到的内容课页里真有', () => {
   const prompt = read('slides/seo-guide.html').match(/<pre[^>]*id="agentPrompt"[^>]*>([^<]*)<\/pre>/)[1];
   for (const part of ['目标：', '我要办的事：', '步骤：', '验证（全部满足才算完成）：', '必须我自己做的事（你不要代做）：', 'https://study.waytoaic.com/slides/seo-guide.html ']) assert.ok(prompt.includes(part), part);
   const has = word => seo('zh').filter(f => read('slides/' + f).includes(word));
   assert.deepEqual(has('把这一讲用到自己的业务'), seo('zh').slice(4));
   assert.deepEqual(has('本节交付'), seo('zh').slice(4));
+  assert.deepEqual(has('基础工作单'), seo('zh').slice(0, 4));
+  for (const word of ['把这一讲用到自己的业务', '本节交付', '基础工作单', '整理补充']) assert.ok(prompt.includes(`「${word}」`), word);
 });
 
 test('配图索引分得清哪些是原图、哪些是课程新生成的；全章目录页写的配图处数是真的', () => {
@@ -103,7 +107,8 @@ test('配图索引分得清哪些是原图、哪些是课程新生成的；全�
   assert.deepEqual([caps.length, of(/沿用黄啊码原文配图/), of(/依原文图意重新生成/), of(/foundations\//)], [32, 22, 6, 4]);
   assert.equal(of(/-dog[-.]/), of(/依原文图意重新生成/, caps.filter(c => /-dog[-.]/.test(c))));
   const used = seo('zh').flatMap(f => read('slides/' + f).split('</head>')[1].match(/<img[^>]*\ssrc="images\/seo-geo\//g) || []).length;
-  assert.ok(read('slides/seo-guide.html').includes(`${used} 处正文配图`), String(used));
+  assert.equal(used, 48);
+  assert.ok(read('slides/seo-guide.html').includes('48 处正文配图'));
 });
 
 /* 练习工具在浏览器里跑，这里搭一个够用的假页面 */

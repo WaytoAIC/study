@@ -37,28 +37,28 @@ function menuOf(file, { hash = '' } = {}) {
   return Object.fromEntries(made.filter(x => x.tag === 'a').map(x => [x.attrs.lang, { href: x.href, text: x.textContent }]));
 }
 
-// 阅读页自己的语言按钮：一节一节换课，看每次装好以后按钮指到哪
+// 阅读页自己的语言按钮：go(网址里写的课, 框里装着的课) 之后去点，另外两种语言指到哪
 function readerMenu(reader) {
-  const html = readFileSync(new URL(reader, slides), 'utf8'), on = {};
-  const links = [...html.match(/<div class="lang-dd-menu">([\s\S]*?)<\/div>/)[1].matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)]
-    .map(m => ({ attrs: { href: m[1] }, textContent: m[2], getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = v; } }));
-  const frame = { contentDocument: null, addEventListener: (type, fn) => { on[type] = fn; } };
-  const box = { querySelectorAll: () => links, addEventListener() {} };
+  const html = readFileSync(new URL(reader, slides), 'utf8'), frame = { src: '', getAttribute: () => frame.src }; let click;
+  const links = [...html.match(/<div class="lang-dd-menu">([\s\S]*?)<\/div>/)[1].matchAll(/<a class="lang-btn"[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)]
+    .map(m => ({ href: m[1], textContent: m[2], getAttribute() { return this.href; }, setAttribute(k, v) { this[k] = v; } }));
   const context = {
-    location: { pathname: '/slides/' + reader, search: '', hash: '' }, localStorage: { setItem() {} },
+    location: { pathname: '/slides/' + reader, search: '', hash: '' }, localStorage: { getItem: () => null, setItem() {} },
     document: {
       readyState: 'complete', documentElement: { hasAttribute: name => new RegExp('<html[^>]*' + name).test(html) },
-      getElementById: id => ({ langSwitcher: box, lessonFrame: frame })[id] || null, addEventListener() {}, querySelector: () => null,
+      getElementById: id => ({ lessonFrame: frame, langSwitcher: { querySelectorAll: () => links, addEventListener: (type, fn, capture) => { if (type === 'click' && capture) click = fn; } } })[id] || null, addEventListener() {}, querySelector: () => null,
     },
   };
   context.window = context; context.self = context; context.top = context;
+  vm.runInNewContext(readFileSync(new URL(reader.replace('learn', 'course-data').replace('.html', '.js'), slides), 'utf8'), context);
   script.runInNewContext(context);
-  return file => {
-    const head = readFileSync(new URL(file, slides), 'utf8').split('</head>')[0];
-    frame.contentDocument = { querySelector: q => { const m = q.match(/hreflang="([^"]+)"/); return head.includes(m ? `rel="alternate" hreflang="${m[1]}"` : 'rel="canonical"') ? {} : null; } };
-    context.location.hash = '#' + file.replace(/\.(en|ko)\.html$/, '.html'); on.load();
-    return links.map(a => a.attrs.href + ' ' + a.textContent);
+  const go = (hash, shown = '') => {
+    context.location.hash = hash && '#' + hash; frame.src = shown && shown + '?embed=1';
+    for (const a of links) a.href = a.href.split('#')[0] + context.location.hash;   // 阅读页自己换课时会这样改
+    click();
+    return links.map(a => a.href + ' ' + a.textContent);
   };
+  return { go, files: Array.from(context.COURSE_FLAT, l => l.file) };
 }
 
 const pages = readdirSync(slides).filter(f => f.endsWith('.html') && readFileSync(new URL(f, slides), 'utf8').includes('i18n.js'));
@@ -110,12 +110,28 @@ test('「SEO 与 GEO」同名不同课的 6 页：中文和英韩之间都去对
   }
 });
 
-test('阅读页的语言按钮同一条规矩：有译文留在同一节，没有译文去首页，换回有译文的课要恢复', () => {
-  const zh = readerMenu('learn.html'), en = readerMenu('learn.en.html'), ko = readerMenu('learn.ko.html');
-  const home = ['learn.html 中文', 'home.en.html English (home)', 'home.ko.html 한국어 (홈)'];
-  for (const file of ['seo-1.html', 'seo-basics-tdk.html', 'aic-listing-1.html']) assert.deepEqual(zh(file), home, file);
-  assert.deepEqual(zh('zero-0.html'), ['learn.html 中文', 'learn.en.html#zero-0.html English', 'learn.ko.html#zero-0.html 한국어']);
-  assert.deepEqual(en('seo-1.en.html'), ['home.html 中文 (首页)', 'learn.en.html English', 'learn.ko.html#seo-1.html 한국어']);
-  assert.deepEqual(ko('seo-final.ko.html'), ['home.html 中文 (首页)', 'learn.en.html#seo-final.html English', 'learn.ko.html 한국어']);
-  assert.deepEqual(ko('zero-0.ko.html'), ['learn.html#zero-0.html 中文', 'learn.en.html#zero-0.html English', 'learn.ko.html 한국어']);
+test('阅读页的语言按钮同一条规矩：三份目录每节课都核一遍，有译文留在同一节，没有就去首页', () => {
+  const name = (page, lang) => lang === 'zh' ? page : page.replace('.html', `.${lang}.html`), text = { zh: '中文', en: 'English', ko: '한국어' }, home = { zh: ' (首页)', en: ' (home)', ko: ' (홈)' };
+  let went = 0;
+  for (const lang of ['zh', 'en', 'ko']) {
+    const { go, files } = readerMenu(name('learn.html', lang));
+    for (const file of files) {
+      const head = readFileSync(new URL(name(file, lang), slides), 'utf8').split('</head>')[0];
+      const want = ['zh', 'en', 'ko'].filter(to => to !== lang).map(to => {
+        if (head.includes(`rel="alternate" hreflang="${to === 'zh' ? 'zh-CN' : to}"`)) return `${name('learn.html', to)}#${file} ${text[to]}`;
+        went++; return name('home.html', to) + ' ' + text[to] + home[to];
+      });
+      assert.deepEqual(go(file), want, lang + ' ' + file);
+    }
+  }
+  assert.equal(went, (22 + 18) * 2 + 6 * 2);
+});
+
+test('阅读页的语言按钮看的是要读哪一节：框里还是上一节、或者网址里没写课名，也不会带错', () => {
+  const { go } = readerMenu('learn.html'), home = ['home.en.html English (home)', 'home.ko.html 한국어 (홈)'];
+  assert.deepEqual(go('seo-1.html', 'zero-0.html'), home);
+  assert.deepEqual(go('zero-0.html', 'seo-1.html'), ['learn.en.html#zero-0.html English', 'learn.ko.html#zero-0.html 한국어']);
+  assert.deepEqual(go('', 'aic-listing-1.html'), home);
+  assert.deepEqual(go('', 'zero-0.html'), ['learn.en.html English', 'learn.ko.html 한국어']);
+  assert.deepEqual(readerMenu('learn.en.html').go('', 'seo-1.en.html'), ['home.html 中文 (首页)', 'learn.ko.html 한국어']);
 });

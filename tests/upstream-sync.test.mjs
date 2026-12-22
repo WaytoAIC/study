@@ -102,10 +102,10 @@ test('上游自己的维护脚本、编写记录不带进来', t => {
 });
 
 test('我们没收的文件，上游后来又改了，同步不会卡住；我们自己放进 tools/ 的留着', t => {
-  const skipped = { 'tools/a.py': 'x\n', 'docs/seo-geo/说明.md': 'x\n', 'slides/elder-1.html': 'x\n' };
-  const r = sync(t, { base: skipped, ours: { 'tools/ours.sh': 'ours', ...Object.fromEntries(Object.keys(skipped).map(f => [f, null])) }, upstream: Object.fromEntries(Object.keys(skipped).map(f => [f, 'x\ny\n'])) });
+  const skipped = { 'tools/a.py': 'x\n', 'tools/b c.py': 'x\n', 'docs/seo-geo/说明.md': 'x\n', 'slides/elder-1.html': 'x\n' };
+  const r = sync(t, { base: skipped, ours: { 'tools/ours.sh': 'ours', 'c.py': 'ours', 'tools/b': 'ours', ...Object.fromEntries(Object.keys(skipped).map(f => [f, null])) }, upstream: Object.fromEntries(Object.keys(skipped).map(f => [f, 'x\ny\n'])) });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.equal(r.out('tools/ours.sh'), 'ours');
+  for (const f of ['tools/ours.sh', 'c.py', 'tools/b']) assert.equal(r.out(f), 'ours', f);   // 带空格的名字不能拆成两个，错删别的文件
   for (const f of Object.keys(skipped)) assert.throws(() => r.out(f), { code: 'ENOENT' }, f);
 });
 
