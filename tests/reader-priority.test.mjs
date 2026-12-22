@@ -279,7 +279,7 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
     const { parts } = reader(lang);
     for (const [id, sizes] of Object.entries(PARTS)) {
       const part = parts.find(p => p.id === id);
-      if (!part) { assert.notEqual(lang, 'zh', id); continue; }   // 英文、韩文目录还没收这两篇
+      assert.ok(part, `${lang} 目录里没有 ${id}`);
       const groups = [...part.topics].map(t => [...t.lessons]), lessons = groups.flat();
       assert.deepEqual(groups.map(g => g.length), sizes, `${lang} ${id} 分组`);
       assert.deepEqual(lessons.map(l => l.file), lessons.map((_, i) => id === 'p-learn' ? `learn-${i + 1}.html` : `codex-${String(i + 1).padStart(2, '0')}.html`), `${lang} ${id} 顺序`);
@@ -290,6 +290,51 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
         assert.equal(l.desc, text('.xa-tldr p'), page);
       }
     }
+  }
+});
+
+/* 卡片上的数字打开页面后会现算；标题、简介、搜索结果里的是写死的，目录一动就过时 */
+test('选路页写着的节数、课时和专题，跟目录算出来的一样，三种语言都查', () => {
+  const ROUTES = ['use', 'pro', 'pm', 'build'], IDS = [...ROUTES, 'all'];
+  /* 四个专题，卡片和说明各要写明的话：全都要那档前后两次说「四」；做产品、动手搭两档写明不学它们。
+     开源那个得连着 source 认，OpenAI 里也有 open */
+  const SAYS = {
+    zh: { open: /开源/, all: [[/四个硬核专题共 \d+ 节/, /看完这四块/], [/多四个专题共 \d+ 节/, /这四块难度最高/]],
+      pm: /跳过[^。]*四个硬核专题/, build: [/三个硬核源码专题和开源模型专题留到有余力再看/, /三个源码专题和开源模型专题不在这条路上/] },
+    en: { open: /open[- ]source/i, all: [[/the four hardcore electives too, \d+ lessons in all/, /Finish those four/], [/adds four electives — \d+ lessons/, /These four are the hardest/]],
+      pm: /Skip [^.:]*the four hardcore electives/, build: [/Leave the three hardcore source-code electives and the open-source models one for when you have bandwidth/, /The three source-code electives and the open-source models one aren't on this path/] },
+    ko: { open: /오픈소스/, all: [[/하드코어 특집 네 개, 합계 \d+ 레슨/, /이 네 덩어리를 보면/], [/특집 네 개, 합계 \d+ 레슨을 더합니다/, /이 네 덩어리가 가장 어렵고/]],
+      pm: /하드코어 특집 네 개는 건너뜁니다/, build: [/하드코어 소스 특집 세 개와 오픈소스 모델 특집은 여유가 생길 때 보세요/, /소스 특집 세 개와 오픈소스 모델 특집은 이 길에 없어요/] },
+  };
+  const nums = s => [...s.matchAll(/\d{2,}/g)].map(m => +m[0]);
+  for (const lang of Object.keys(LANGS)) {
+    const { parts } = reader(lang), html = read('slides/' + LANGS[lang].page.replace('learn', 'roadmap'));
+    /* 和 slides/build.js 的 routeCount 同一个算法 */
+    const lessons = (p, id) => p.topics.reduce((k, t) => k + (id === 'all' || (t.routes || p.routes || ROUTES).includes(id) ? t.lessons.length : 0), 0);
+    const want = IDS.map(id => parts.reduce((n, p) => n + lessons(p, id), 0)), [use, , , build, all] = want;
+    const cards = [...html.matchAll(/data-route-id="(\w+)"[\s\S]*?data-route-count>\D*(\d+)[\s\S]*?data-route-hours>\D*(\d+)/g)];
+    assert.deepEqual(cards.map(m => [m[1], +m[2], +m[3]]), IDS.map((id, i) => [id, want[i], Math.round(want[i] / 6)]), lang + ' 卡片');
+    assert.deepEqual(nums(html.match(/<h1>(.*?)<\/h1>/)[1]), [all], lang + ' 标题');
+    assert.deepEqual(nums(html.match(/<p class="subtitle">(.*?)<\/p>/)[1]), [use, all], lang + ' 副标题');
+    /* 四处简介各写各的数，逐处对，不能互相遮掩 */
+    const intro = re => [...html.matchAll(re)].map(m => nums(m[1]));
+    assert.deepEqual(intro(/ name="description" content="([^"]+)"/g), [[all, ...want]], lang + ' description');
+    assert.deepEqual(intro(/ property="og:description" content="([^"]+)"/g), [want], lang + ' og:description');
+    assert.deepEqual(intro(/ name="twitter:description" content="([^"]+)"/g), [[all]], lang + ' twitter:description');
+    assert.deepEqual(intro(/"description":"([^"]+)"/g), [[all, ...want]], lang + ' 结构化数据');
+    /* 只有「全都要」才有的专题：几个、叫什么、共几节，卡片和说明两处都要对 */
+    const says = SAYS[lang], names = [/Grok Build/, /DeepSeek Harness/, /OpenAI Codex/, says.open];
+    const extra = parts.filter(p => lessons(p, 'all') > lessons(p, 'build'));
+    assert.deepEqual(extra.map(p => names.findIndex(n => n.test(p.title))).sort(), [0, 1, 2, 3], lang + ' 目录里的专题');
+    for (const p of extra) assert.deepEqual(ROUTES.map(id => lessons(p, id)), [0, 0, 0, 0], `${lang} ${p.id} 混进了别的路线`);
+    /* 先卡片，后说明 */
+    const copy = id => [`data-route-id="${id}"[\\s\\S]*?<p>(.*?)</p>`, `data-route-summary="${id}"[^>]*>(.*?)</p>`].map(re => html.match(new RegExp(re))[1].replace(/<[^>]+>/g, ''));
+    copy('all').forEach((text, i) => {
+      assert.deepEqual(nums(text), [all - build], `${lang} 全都要 ${i}`);
+      for (const w of [...says.all[i], ...names]) assert.match(text, w, `${lang} 全都要 ${i}`);
+    });
+    assert.match(copy('pm')[1], says.pm, lang + ' 做 AI 产品');
+    copy('build').forEach((text, i) => assert.match(text, says.build[i], `${lang} 自己动手搭 ${i}`));
   }
 });
 
