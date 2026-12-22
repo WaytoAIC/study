@@ -296,7 +296,12 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
 /* 卡片上的数字打开页面后会现算；标题、简介、搜索结果里的是写死的，目录一动就过时 */
 test('选路页写着的节数、课时和专题，跟目录算出来的一样，三种语言都查', () => {
   const ROUTES = ['use', 'pro', 'pm', 'build'], IDS = [...ROUTES, 'all'];
-  const FOUR = { zh: ['四个', '开源'], en: ['four', 'open'], ko: ['네 개', '오픈소스'] };
+  /* 四个专题怎么叫：总数；开源那个（OpenAI 里也有 open，得连着 source 认）；做产品、动手搭两条路线各自写明跳过哪些 */
+  const WORDS = {
+    zh: { four: /四个/, open: /开源/, pm: /跳过[^。]*四个硬核专题/, build: /三个(硬核)?源码专题和开源模型专题/ },
+    en: { four: /\bfour\b/i, open: /open[- ]source/i, pm: /Skip [^.:]*four hardcore electives/, build: /three (hardcore )?source-code electives and the open-source models one/ },
+    ko: { four: /네 개/, open: /오픈소스/, pm: /하드코어 특집 네 개는 건너뜁니다/, build: /소스 특집 세 개와 오픈소스 모델 특집/ },
+  };
   const nums = s => [...s.matchAll(/\d{2,}/g)].map(m => +m[0]);
   for (const lang of Object.keys(LANGS)) {
     const { parts } = reader(lang), html = read('slides/' + LANGS[lang].page.replace('learn', 'roadmap'));
@@ -314,14 +319,17 @@ test('选路页写着的节数、课时和专题，跟目录算出来的一样�
     assert.deepEqual(intro(/ name="twitter:description" content="([^"]+)"/g), [[all]], lang + ' twitter:description');
     assert.deepEqual(intro(/"description":"([^"]+)"/g), [[all, ...want]], lang + ' 结构化数据');
     /* 只有「全都要」才有的专题：几个、叫什么、共几节，卡片和说明两处都要对 */
-    const [four, open] = FOUR[lang], names = ['Grok Build', 'DeepSeek Harness', 'OpenAI Codex', open];
+    const words = WORDS[lang], names = [/Grok Build/, /DeepSeek Harness/, /OpenAI Codex/, words.open];
     const extra = parts.filter(p => lessons(p, 'all') > lessons(p, 'build'));
-    assert.deepEqual(extra.map(p => names.findIndex(n => p.title.toLowerCase().includes(n.toLowerCase()))).sort(), [0, 1, 2, 3], lang + ' 目录里的专题');
-    const card = html.match(/data-route-id="all"[\s\S]*?<p>(.*?)<\/p>/)[1], summary = html.match(/data-route-summary="all"[^>]*>(.*?)<\/p>/)[1];
-    for (const [where, text] of [['卡片', card], ['说明', summary]]) {
+    assert.deepEqual(extra.map(p => names.findIndex(n => n.test(p.title))).sort(), [0, 1, 2, 3], lang + ' 目录里的专题');
+    for (const p of extra) assert.deepEqual(ROUTES.map(id => lessons(p, id)), [0, 0, 0, 0], `${lang} ${p.id} 混进了别的路线`);
+    const copy = id => [['卡片', html.match(new RegExp(`data-route-id="${id}"[\\s\\S]*?<p>(.*?)</p>`))[1]], ['说明', html.match(new RegExp(`data-route-summary="${id}"[^>]*>(.*?)</p>`))[1]]];
+    for (const [where, text] of copy('all')) {
       assert.deepEqual(nums(text), [all - build], `${lang} 全都要的${where}`);
-      for (const w of [four, ...names]) assert.ok(text.toLowerCase().includes(w.toLowerCase()), `${lang} 全都要的${where}没提 ${w}`);
+      for (const w of [words.four, ...names]) assert.match(text, w, `${lang} 全都要的${where}`);
     }
+    assert.match(copy('pm')[1][1], words.pm, lang + ' 做 AI 产品的说明');
+    for (const [where, text] of copy('build')) assert.match(text, words.build, `${lang} 自己动手搭的${where}`);
   }
 });
 
