@@ -1184,28 +1184,31 @@ function WA_normFile(f) {
 // ── 英文、韩文课页：正文里写成中文文件名的课程链接，换成同一种语言的页 ──
 // 上游原文里这种链接英文、韩文各有几百处，一半写在页面里，一半是页内脚本画出来的，写法是 learn-24.html 或 learn.html#zero-4.html。
 // 阅读页里点课程链接由上一段交给外壳，语言本来就对；单独打开课页，或者链接写的是整个阅读页，会跳到中文。
-// 只换有译文的：顺序表里的课、《AI 教我学习》没收进目录的几节、阅读页、动手实战的记录页。
-// 语言菜单里的「中文」、只有中文的电商课、外链都不动。课页原文一个字不改，同步上游不会冲突。
+// 只换有译文的；语言菜单里的「中文」、只有中文的电商课、外链都不动。课页原文一个字不改，同步上游不会冲突。
 (function () {
   if (I18N.lang === 'zh') return;
-  const lessons = new Set(SLIDE_ORDER.map(s => s.file));
-  const translated = f => lessons.has(f) || /^(learn-\d+|build-log)\.html$/.test(f);
+  // 顺序表里的课都有译文；后面点名的几页也有译文，只是不在顺序表里
+  const translated = new Set(SLIDE_ORDER.map(s => s.file).concat('learn-30.html', 'learn-31.html', 'learn-32.html', 'learn-33.html', 'learn-35.html', 'build-log.html'));
 
   function fix(a) {
-    if (!a || a.closest('#lang-switcher')) return;
-    const m = (a.getAttribute('href') || '').match(/^(?:\.\/)?([\w-]+\.html)(\?[^#]*)?(#.*)?$/);
+    if (a.closest('#lang-switcher')) return;
+    const m = (a.getAttribute('href') || '').trim().match(/^(?:\.\/)?([\w-]+\.html)(\?[^#]*)?(#.*)?$/);
     if (!m) return;
     const file = m[1], hash = m[3] || '';
     // learn.html#某节：那一节有译文才换，免得把只有中文的课带进英文、韩文阅读页
-    const ok = file === 'learn.html' ? hash.length < 2 || translated(hash.slice(1)) : translated(file);
+    const ok = file === 'learn.html' ? hash.length < 2 || translated.has(hash.slice(1)) : translated.has(file);
     if (ok) a.setAttribute('href', I18N.locFile(file) + (m[2] || '') + hash);
   }
+  function fixIn(node) {
+    if (node.matches && node.matches('a[href]')) fix(node);
+    if (node.querySelectorAll) node.querySelectorAll('a[href]').forEach(fix);
+  }
 
-  document.querySelectorAll('a[href]').forEach(fix);
-  // 后来才画出来的链接，等手指、鼠标或键盘碰到它再换；右键和新标签页打开也是对的
-  ['pointerover', 'pointerdown', 'focusin', 'click'].forEach(function (type) {
-    document.addEventListener(type, function (e) { fix(e.target.closest && e.target.closest('a[href]')); }, true);
-  });
+  fixIn(document);
+  // 页内脚本后来画出来、改出来的链接，一出来就换
+  new MutationObserver(function (list) {
+    list.forEach(r => r.type === 'attributes' ? fix(r.target) : r.addedNodes.forEach(fixIn));
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
 })();
 
 // 付费墙已停用，课程全部免费开放。
