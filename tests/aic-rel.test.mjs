@@ -40,7 +40,7 @@ test('竖屏上知识点关联底下留出空：翻页条和备案号固定在�
 
 test('季度同步先列出源页变更，再改同步锚点；反过来就是自己跟自己比，永远列不出来', () => {
   const sync = readFileSync(url('../scripts/upstream-sync.sh'), 'utf8');
-  const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^[^#\n]*\bsed [^\n]*上次同步上游/m);
+  const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^UPTIP=/m);
   assert.ok(list > 0 && move > list, list + ' ' + move);
 });
 
