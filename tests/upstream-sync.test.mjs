@@ -80,9 +80,10 @@ function checkCatalog(r, ...added) {
   assert.equal(now.track, 'aic');
   assert.equal(source.split('/* 默认轨道').length, 2, '默认轨那段只能有一份');
 }
-// 上游有两种写法：手写的不带引号，脚本生成的带双引号
-const lesson = f => `            { file: '${f}', title: '新课', desc: '', tag: '入门' },\n`;
-const generated = f => `            { "file": "${f}", "title": "脚本生成的，带 ' 号", "desc": "", "tag": "入门" },\n`;
+// 上游有两种写法：手写的用单引号，脚本生成的用双引号；课名里两种引号都可能出现
+const TITLE = `带 ' 和 " 的课名`;
+const lesson = f => `            { file: '${f}', title: '${TITLE.replace("'", "\\'")}', desc: '', tag: '入门' },\n`;
+const generated = f => `            { "file": "${f}", "title": ${JSON.stringify(TITLE)}, "desc": "", "tag": "入门" },\n`;
 
 test('上游没改到同一处：电商篇章不会插两遍', t => {
   const r = sync(t, { upstream: { [ZH]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('up-a.html') + generated('up-b.html')) } });
@@ -112,5 +113,5 @@ test('上游换了写法的课也进顺序表，单独打开时有上一节、�
   } });
   assert.equal(r.status, 0, r.stderr);
   const order = vm.runInNewContext(r.out(NAV).match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1]);
-  assert.deepEqual(Array.from(order, x => [x.file, x.title]), [['a.html', '新课'], ['b.html', "脚本生成的，带 ' 号"]]);
+  assert.deepEqual(Array.from(order, x => [x.file, x.title]), [['a.html', TITLE], ['b.html', TITLE]]);
 });

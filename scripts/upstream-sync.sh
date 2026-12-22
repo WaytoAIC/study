@@ -47,9 +47,9 @@ if '\n/* 默认轨道' not in up:
     up = up.replace('\n/* ── 工具：扁平化', ours[ts:te] + '\n/* ── 工具：扁平化', 1)
 wr('slides/course-data.js', up)
 for p, b in [('slides/course-data.en.js', 'WaytoAIC · AI Commerce'), ('slides/course-data.ko.js', 'WaytoAIC · AI 커머스')]: wr(p, brand(rd(p), b))
-# 上游手写的条目是 file: '…'，脚本生成的是 "file": "…"，凡是读条目的地方两种都要认
-FILE = r""""?\bfile"?\s*:\s*(["'])(.+?)\1"""
-def lessons(s): return [f for _, f in re.findall(FILE, s)]
+# 上游手写的条目是 file: '…'，脚本生成的是 "file": "…"，凡是读条目的地方两种都要认；课名里有转义的引号也要读全
+def field(name, q): return r'''"?\b%s"?\s*:\s*(["'])((?:\\.|(?!\%d).)*)\%d''' % (name, q, q)
+def lessons(s): return [f for _, f in re.findall(field('file', 1), s)]
 # 三份目录都核一遍：有课重复、电商课丢了就停下；别的课少了只列出来，可能是上游自己撤的
 for p in ['slides/course-data.js', 'slides/course-data.en.js', 'slides/course-data.ko.js']:
     now = lessons(rd(p)); lost = [f for f in lessons(head(p)) if f not in now]
@@ -66,9 +66,9 @@ for p in glob.glob('slides/exam-*.html'):
 # 页面顺序表：取上游 SLIDE_ORDER，剔除不存在/被剔除的条目
 upnav = subprocess.run(['git', 'show', 'upstream/main:slides/nav-inject.js'], capture_output=True, text=True).stdout
 m = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', upnav)
-ent = [(f, t) for _, f, _, t in re.findall(FILE + r"""\s*,\s*"?title"?\s*:\s*(["'])(.*?)\3""", m.group(0))]
+ent = [(f, re.sub(r'\\(.)', r'\1', t)) for _, f, _, t in re.findall(field('file', 1) + r'\s*,\s*' + field('title', 3), m.group(0))]
 kept = [(f, t) for f, t in ent if not re.search(r'^elder|\.(tw|hk)\.', f) and os.path.exists('slides/' + f)]
-block = 'const SLIDE_ORDER = [\n' + ''.join("  { file: '%s', title: '%s', num: 0 },\n" % (f, t.replace("'", "\\'")) for f, t in kept) + '];'
+block = 'const SLIDE_ORDER = [\n' + ''.join("  { file: '%s', title: '%s', num: 0 },\n" % (f, t.replace('\\', '\\\\').replace("'", "\\'")) for f, t in kept) + '];'
 nav = rd('slides/nav-inject.js'); m2 = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', nav)
 wr('slides/nav-inject.js', nav[:m2.start()] + block + nav[m2.end():])
 # 上游依赖其后端的新脚本：缺什么就补空壳（与 ask-alice 同口径）
