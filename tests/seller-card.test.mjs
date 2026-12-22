@@ -77,6 +77,15 @@ test('知识点关联紧跟在正文后面；原课页的正文是 article.lesso
   assert.ok(pages.filter(([, d]) => d.querySelector('article.lesson')).length >= 6);
 });
 
+test('竖屏上知识点关联底下留出空：翻页条和备案号固定在屏幕底部 130px 以内，不能盖住最后的链接', () => {
+  const css = [...open('1-2-hallucination.html').document.querySelectorAll('style')].map(e => e.textContent).join('');
+  const base = css.search(/\.aic-rel\{/), m = css.match(/@media \(orientation:portrait\) and \(max-width:1024px\)\{\.aic-rel\{padding-bottom:(\d+)px;\}\}/);
+  assert.ok(m && Number(m[1]) > 130);
+  assert.ok(m.index > base, '写在基础样式后面才压得过它');
+  const nav = readFileSync(url('nav-inject.js'), 'utf8');
+  assert.match(nav, /matchMedia\('\(orientation: portrait\)'\)[\s\S]{0,80}matchMedia\('\(max-width: 1024px\)'\)/, '条件要和 nav-inject 写死 body 高度的条件一致');
+});
+
 test('季度同步先列出源页变更，再改同步锚点；反过来就是自己跟自己比，永远列不出来', () => {
   const sync = readFileSync(url('../scripts/upstream-sync.sh'), 'utf8');
   const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^[^#\n]*\bsed [^\n]*上次同步上游/m);
