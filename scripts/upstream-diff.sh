@@ -31,12 +31,12 @@ grep -E '^\| *aic-d-[^|]+\| *[^|]+\| *[0-9a-f]{40} *\|' "$LEDGER" | while IFS='|
   fi
 done
 echo
-echo "══ 关联网络/电商视角卡源页变更（自上次同步 $(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}')）══"
+echo "══ 关联课、三问卡源页变更（自上次同步 $(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}')）══"
 LAST=$(grep -oE "上次同步上游: [0-9a-f]+" "$LEDGER" | awk '{print $2}')
 if [ -n "$LAST" ] && git cat-file -e "$LAST" 2>/dev/null; then
   for f in $(grep -oE "^    '[^']+\.html': \{" slides/aic-rel.js | grep -oE "[^']+\.html"); do
     [ -f "slides/$f" ] || continue
-    git diff --quiet "$LAST" upstream/main -- "slides/$f" || echo "●  $f：源页有上游变更（检查视角卡/关联描述是否仍成立）"
+    git diff --quiet "$LAST" upstream/main -- "slides/$f" || echo "●  $f：源页有上游变更（核对关联说明和三问卡还对不对）"
   done
 else
   echo "（台账缺少「上次同步上游」锚点，跳过）"
