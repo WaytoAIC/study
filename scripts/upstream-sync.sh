@@ -49,7 +49,8 @@ wr('slides/course-data.js', up)
 for p, b in [('slides/course-data.en.js', 'WaytoAIC · AI Commerce'), ('slides/course-data.ko.js', 'WaytoAIC · AI 커머스')]: wr(p, brand(rd(p), b))
 # 目录和顺序表交给 node 读，不用正则：上游有手写的单引号条目，也有脚本生成的双引号条目，还可能带转义
 def js(src): return json.loads(subprocess.run(['node', '-e', "console.log(JSON.stringify(require('vm').runInNewContext(require('fs').readFileSync(0, 'utf8'))))"], input=src, capture_output=True, text=True, check=True).stdout)
-def catalog(s): return js('var window = {}, location = { search: "?preview=1" }, localStorage = { getItem() {}, setItem() {} };' + s + ';[window.COURSE_FLAT.map(l => l.file), window.COURSE_DEFAULT_TRACK || ""]')
+# 按预览模式读（?preview=1），没上线的草稿篇章也一起核对
+def catalog(s): return js('var window = {}, location = { search: "?preview=1" }, localStorage = { getItem() { return "1" }, setItem() {} };' + s + ';[window.COURSE_FLAT.map(l => l.file), window.COURSE_DEFAULT_TRACK || ""]')
 def dup(fs): return sorted({f for f in fs if fs.count(f) > 1})
 def gone(fs, l=''): return [f for f in fs if not (f.endswith('.html') and os.path.isfile('slides/' + f[:-5] + l + '.html'))]
 def stop(p, bad):

@@ -67,7 +67,7 @@ function sync(t, { upstream = {}, ours = {} }) {
 
 function catalog(source) {
   const window = {};
-  vm.runInNewContext(source, { window, location: { search: '?preview=1' }, localStorage: { getItem: () => null, setItem() {} } });
+  vm.runInNewContext(source, { window, location: { search: '?preview=1' }, localStorage: { getItem: () => '1', setItem() {} } });
   return { parts: window.COURSE.parts, files: Array.from(window.COURSE_FLAT, l => l.file), track: window.COURSE_DEFAULT_TRACK };
 }
 function slideOrder(source) {
@@ -123,6 +123,13 @@ test('上游也写了同名的默认轨注释、却没有那行设置：停下�
   const r = sync(t, { upstream: { [ZH]: s => s.replace('\n/* ── 工具：扁平化', '\n/* 默认轨道：上游自己的说明 */\n\n/* ── 工具：扁平化') } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /course-data\.js.*'默认轨变了': \['aic', ''\]/);
+});
+
+test('草稿篇章平时不显示，核对时一样要查到', t => {
+  const draft = `\n    { id: 'p-draft', num: '草稿', title: '没上线的篇章', color: '#000', draft: true, topics: [{ id: 't-draft', title: '草稿', lessons: [\n${lesson('no-draft.html')}    ] }] },`;
+  const r = sync(t, { ours: { [ZH]: s => s.replace(PARTS_END, draft + PARTS_END) } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /course-data\.js.*'课页不在': \['no-draft\.html'\]/);
 });
 
 test('上游的顺序表有重复、有课页不在的：停下来', t => {
