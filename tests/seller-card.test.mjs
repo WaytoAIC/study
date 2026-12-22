@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createDocument } from './mini-dom.mjs';
 
@@ -90,6 +90,12 @@ test('季度同步先列出源页变更，再改同步锚点；反过来就是�
   const sync = readFileSync(url('../scripts/upstream-sync.sh'), 'utf8');
   const list = sync.search(/^bash scripts\/upstream-diff\.sh/m), move = sync.search(/^[^#\n]*\bsed [^\n]*上次同步上游/m);
   assert.ok(list > 0 && move > list, list + ' ' + move);
+});
+
+test('脚本里变量名后面紧跟中文的，都写成 ${名字}：不然 Mac 自带的 bash 在中文终端里会报 unbound variable，同步停在半路', () => {
+  const dir = url('../scripts/'), scripts = readdirSync(dir).filter(name => name.endsWith('.sh'));
+  assert.ok(scripts.length >= 2);
+  for (const name of scripts) assert.doesNotMatch(readFileSync(new URL(name, dir), 'utf8'), /\$\w+[^\x00-\x7f]/, name);
 });
 
 test('没登记的课页不出卡，知识点关联照旧；网址省了 .html 也认得', () => {
