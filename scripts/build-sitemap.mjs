@@ -4,7 +4,7 @@
  *
  * 数据源：slides/course-data.js（含 .en/.ko），用 vm 执行拿 window.COURSE。
  *   · 草稿篇章（draft:true）不进；页头带 noindex 的页不进；文件不存在的不进
- *   · 每节课三语 URL 互为 xhtml:link alternate，x-default 指中文
+ *   · 首页和每节课都是三语一组，互为 xhtml:link alternate，x-default 指中文
  *   · lastmod 取页头 JSON-LD 的 dateModified（没有就不写），保证同一份仓库跑几遍结果都一样
  * llms.txt：篇章 → 主题 → 课节链接清单，按「WaytoAIC 原创 / 原作·洛小山」两组署名。
  * 用法：node scripts/build-sitemap.mjs（upstream-sync.sh 在 seo_heads.py 之后调用）
@@ -65,19 +65,22 @@ for (const lang of Object.keys(LANGS)) {
 }
 
 // ── sitemap.xml ──
+// 首页打头：中文在根路径（记成空文件名），英韩是 slides/ 下的独立页
+const home = { zh: '' };
+for (const lang of ['en', 'ko']) if (indexable(`home.${lang}.html`)) home[lang] = `home.${lang}.html`;
+const loc = (f) => SITE + (f ? `/slides/${f}` : '/');
 const out = ['<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-  `  <url><loc>${SITE}/</loc></url>`];
-let n = 1;
-for (const variants of pages.values()) {
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
+let n = 0;
+for (const variants of [home, ...pages.values()]) {
   const alts = Object.entries(variants);
   const links = alts.length > 1
-    ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${SITE}/slides/${f}"/>`)
-      .concat(variants.zh ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/slides/${variants.zh}"/>`] : [])
+    ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${loc(f)}"/>`)
+      .concat('zh' in variants ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${loc(variants.zh)}"/>`] : [])
     : [];
   for (const [, f] of alts) {
-    const lm = lastmod(f);
-    out.push('  <url>', `    <loc>${SITE}/slides/${f}</loc>`, ...(lm ? [`    <lastmod>${lm}</lastmod>`] : []), ...links, '  </url>');
+    const lm = f && lastmod(f);
+    out.push('  <url>', `    <loc>${loc(f)}</loc>`, ...(lm ? [`    <lastmod>${lm}</lastmod>`] : []), ...links, '  </url>');
     n++;
   }
 }
