@@ -31,9 +31,11 @@ test('登录按钮不折行、不让位；让步规则和 fitTopbar 三个阅读
   assert.deepEqual(same[2], same[0]);
 });
 
-/* 没有浏览器可量，就给每个元素一个假宽度：wants 是什么都不收时登录按钮的右边缘 */
-function bar(page, width, wants, { pv = 200, icons = 100, first = 40, room = 50 } = {}) {
-  const on = new Set(), frames = [], watched = new Map(), box = { wants };
+/* 没有浏览器可量，就给每个元素一个假宽度：wants 是什么都不收时登录按钮的右边缘。
+   访问人数在窄窗口本来就被样式藏掉，收它腾不出地方；从多宽起藏，照页面自己的样式来 */
+function bar(page, width, wants, { icons = 100, first = 40, room = 50 } = {}) {
+  const { css, js } = topbar(page), hidden = +css.match(/@media\(max-width:(\d+)px\)\{\.pv-badge\{display:none;\}\}/)[1];
+  const on = new Set(), frames = [], watched = new Map(), box = { wants }, pv = width > hidden ? 200 : 0;
   const at = rect => ({ style: {}, getBoundingClientRect: () => rect() });
   const crumb = Object.assign(at(() => ({ left: 100 })), { scrollWidth: 0, firstElementChild: { offsetWidth: first } });
   const els = {
@@ -49,7 +51,7 @@ function bar(page, width, wants, { pv = 200, icons = 100, first = 40, room = 50 
     ResizeObserver: class { constructor(fn) { this.fn = fn; } observe(el) { watched.set(el, this.fn); } }
   };
   context.window = context;
-  vm.runInNewContext(topbar(page).js, context);
+  vm.runInNewContext(js, context);
   context.fitTopbar();
   return {
     get on() { return [...on]; }, get crumb() { return crumb.style.maxWidth; },
@@ -58,11 +60,11 @@ function bar(page, width, wants, { pv = 200, icons = 100, first = 40, room = 50 
   };
 }
 
-test('放不下时先收访问人数，再收成图标；刚好放得下就都不收', () => {
+test('放不下时先收访问人数，再收成图标；窄窗口没有访问人数可收，直接收成图标；刚好放得下就都不收', () => {
   for (const page of PAGES) {
-    for (const [width, fits] of [[1280, 1261], [1024, 1005], [900, 887], [390, 377]]) {
+    for (const [width, fits] of [[1280, 1261], [1024, 1005], [961, 942], [960, 941], [901, 882], [900, 887], [390, 377], [320, 307]]) {
       assert.deepEqual(bar(page, width, fits).on, [], `${page} ${width}`);
-      assert.deepEqual(bar(page, width, fits + 1).on, ['tb-pv-off'], `${page} ${width}`);
+      assert.deepEqual(bar(page, width, fits + 1).on, width > 960 ? ['tb-pv-off'] : ['tb-pv-off', 'tb-tight'], `${page} ${width}`);
       assert.deepEqual(bar(page, width, fits + 201).on, ['tb-pv-off', 'tb-tight'], `${page} ${width}`);
     }
   }
