@@ -76,10 +76,10 @@ test('同名不同课的 6 页，中文和英韩互不声明译文；英韩之�
   }
 });
 
-test('站点地图认译文声明：换个属性顺序也认得，注释掉的、不是译文的、网址不对的都不算', () => {
+test('站点地图认译文声明：换个属性顺序也认得，注释掉的、不是译文的、网址或语言不对的都不算', () => {
   const src = read('scripts/build-sitemap.mjs'), url = 'https://study.waytoaic.com/slides/x.en.html', ok = `<link rel="alternate" hreflang="en" href="${url}">`;
   const declares = html => vm.runInNewContext(src.slice(src.indexOf('const attr ='), src.indexOf('const indexable')) + ';declares("x.html", "en", "x.en.html")', { head: () => html, HREFLANG: { en: 'en' }, SITE: 'https://study.waytoaic.com' });
-  assert.deepEqual([ok, `<link href="${url}" hreflang="en" rel="alternate">`, `<!-- ${ok} -->`, ok.replace('alternate', 'canonical'), ok.replace('x.en', 'y.en')].map(declares), [true, true, false, false, false]);
+  assert.deepEqual([ok, `<link href="${url}" hreflang="en" rel="alternate">`, `<!-- ${ok} -->`, ok.replace('alternate', 'canonical'), ok.replace('x.en', 'y.en'), ok.replace('="en"', '="ko"')].map(declares), [true, true, false, false, false, false]);
 });
 
 test('英文、韩文旧课之间的链接留在本语言，不跳到已经换掉的中文课', () => {
@@ -111,6 +111,8 @@ test('本章目录页有「交给 Agent」：不跑脚本也读得到，四段�
   assert.deepEqual(has('本节交付'), seo('zh').slice(4));
   assert.deepEqual(has('基础工作单'), seo('zh').slice(0, 4));
   for (const word of ['把这一讲用到自己的业务', '本节交付', '基础工作单', '整理补充']) assert.ok(prompt.includes(`「${word}」`), word);
+  // 新 Agent 实测时卡过的几处：没有网址、没有「整理补充」、材料不全、没改过东西
+  for (const words of ['没有网址就列出手上的材料', '有「整理补充」的一起读', '写明缺什么、要找谁拿', '没改的写明没改']) assert.ok(prompt.includes(words), words);
 });
 
 test('配图索引分得清哪些是原图、哪些是课程新生成的；全章目录页写的配图处数是真的', () => {
