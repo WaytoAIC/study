@@ -301,15 +301,15 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
   }
 });
 
-/* 没收进目录的几节讲的是本站没有的助手。上游原文里有两处指过去，原文不改；同步后要是多出来，得先看一眼 */
-test('《AI 教我学习》课页里指到目录外的课，只有已知的两处', () => {
+/* 没收进目录的几节讲的是本站没有的助手。上游原文里第 26、34 节各有一句指过去，已经删掉；同步要是带回来，这里会报错 */
+test('《AI 教我学习》课页里不指到目录外的课', () => {
   for (const lang of Object.keys(LANGS)) {
     const files = [...reader(lang).parts.find(p => p.id === 'p-learn').topics].flatMap(t => [...t.lessons].map(l => l.file)), out = [];
     for (const f of files) {
       const page = read('slides/' + (lang === 'zh' ? f : f.replace('.html', `.${lang}.html`)));
       for (const m of page.matchAll(/href="(learn-\d+)(?:\.en|\.ko)?\.html["#?]/g)) if (!files.includes(m[1] + '.html')) out.push(f.replace('.html', '') + ' → ' + m[1]);
     }
-    assert.deepEqual(out, ['learn-26 → learn-32', 'learn-34 → learn-35'], lang);
+    assert.deepEqual(out, [], lang);
   }
 });
 
