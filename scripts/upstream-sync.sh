@@ -6,7 +6,7 @@
 #   · 内容层全跟：新增课件、配图、英韩译文照单全收；考试页取上游后重打"解锁+换牌"补丁
 #   · 课程数据取上游，再嫁接我们的三块：品牌 meta、电商实战篇章、默认轨+草稿开关
 #   · 页头元数据（标题后缀/canonical/hreflang/og/JSON-LD）合并后由 seo_heads.py 统一换成本站，sitemap/llms 由 build-sitemap.mjs 重出
-#   · 不要：繁中台港版(.tw/.hk)、爸妈版(elder-*)、上游新增的英韩证书页、playground
+#   · 不要：繁中台港版(.tw/.hk)、爸妈版(elder-*)、上游新增的英韩证书页、playground、上游自己的维护脚本(tools/)
 # 脚本停在"合并已解决、补丁已打、未提交"状态，人工按 docs/内容维护SOP.md 验证后再 commit+push。
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -24,7 +24,7 @@ THEIRS=$(git diff --name-only --diff-filter=U | grep -E '^slides/(exam-|course-d
 
 # 剔除不要的上游文件
 git ls-files --cached -- 'slides/*.tw.html' 'slides/*.hk.html' 'slides/*.tw.js' 'slides/*.hk.js' 'slides/elder*' \
-  'slides/certificate.en.html' 'slides/certificate.ko.html' 'slides/playground/*' 'slides/redesign-preview.html' > /tmp/exclude.txt || true
+  'slides/certificate.en.html' 'slides/certificate.ko.html' 'slides/playground/*' 'slides/redesign-preview.html' 'tools/*' > /tmp/exclude.txt || true
 [ -s /tmp/exclude.txt ] && { xargs git rm -q --cached -- < /tmp/exclude.txt; xargs rm -f -- < /tmp/exclude.txt; }
 
 python3 - << 'PY'
