@@ -32,16 +32,18 @@ test('登录按钮不折行、不让位；让步规则和 fitTopbar 三个阅读
 });
 
 /* 没有浏览器可量，就给每个元素一个假宽度：wants 是什么都不收时登录按钮的右边缘。
+   first 是篇章名多宽，free 是访问人数还在时留给面包屑的地方。
    访问人数在窄窗口本来就被样式藏掉，收它腾不出地方；从多宽起藏，照页面自己的样式来 */
-function bar(page, width, wants, { icons = 100, first = 40, room = 50 } = {}) {
+function bar(page, width, wants, { icons = 100, first = 40, free = 50 } = {}) {
   const { css, js } = topbar(page), hidden = +css.match(/@media\(max-width:(\d+)px\)\{\.pv-badge\{display:none;\}\}/)[1];
   const on = new Set(), frames = [], watched = new Map(), box = { wants }, pv = width > hidden ? 200 : 0;
   const at = rect => ({ style: {}, getBoundingClientRect: () => rect() });
-  const crumb = Object.assign(at(() => ({ left: 100 })), { scrollWidth: 0, firstElementChild: { offsetWidth: first } });
+  const space = () => Math.min(parseFloat(crumb.style.maxWidth) || 0, free + (on.has('tb-pv-off') ? pv : 0));
+  const crumb = Object.assign(at(() => ({ left: 100, right: 100 + space() })), { scrollWidth: 0, firstElementChild: at(() => ({ right: 100 + first })) });
   const els = {
     '.topbar': { clientWidth: width, style: { setProperty() {} }, classList: { add: c => on.add(c), remove: (...cs) => cs.forEach(c => on.delete(c)) } },
     '.prog-wrap': { offsetWidth: 0 }, crumb,
-    shareLesson: at(() => ({ left: 100 + 18 + room })),
+    shareLesson: at(() => ({ left: 100 + 18 + free + pv })),   // 分享按钮靠右排，收不收访问人数它都不动
     authSlot: at(() => ({ right: box.wants - (on.has('tb-pv-off') ? pv : 0) - (on.has('tb-tight') ? icons : 0) })),
     pvBadge: {}, markDone: {}
   };
@@ -54,7 +56,7 @@ function bar(page, width, wants, { icons = 100, first = 40, room = 50 } = {}) {
   vm.runInNewContext(js, context);
   context.fitTopbar();
   return {
-    get on() { return [...on]; }, get crumb() { return crumb.style.maxWidth; },
+    get on() { return [...on]; }, get crumb() { return space(); },
     /* 某个后到的元素变宽了：先通知，到下一帧才重排 */
     grow(id, to) { box.wants = to; assert.ok(watched.has(els[id]), `${page} 没盯着 ${id}`); watched.get(els[id])(); frames.splice(0).forEach(fn => fn()); }
   };
@@ -81,10 +83,18 @@ test('登录按钮、访问人数、「标为未学会」后到也会重排；�
   }
 });
 
-test('窄屏上篇章名放不全就整条不显示，不露半个字；宽屏照旧截断', () => {
+test('篇章名露不全时先收访问人数；还露不全就整条不显示，哪种宽度都不露半个字', () => {
   for (const page of PAGES) {
-    assert.equal(bar(page, 390, 300, { first: 50 }).crumb, '50px', page);
-    assert.equal(bar(page, 390, 300, { first: 51 }).crumb, '0px', page);
-    assert.equal(bar(page, 1024, 900, { first: 51 }).crumb, '50px', page);
+    for (const width of [1280, 1024, 961]) {
+      const show = first => { const b = bar(page, width, 300, { first }); return [b.crumb, b.on]; };
+      assert.deepEqual(show(50), [50, []], `${page} ${width}`);
+      assert.deepEqual(show(51), [250, ['tb-pv-off']], `${page} ${width}`);
+      assert.deepEqual(show(250), [250, ['tb-pv-off']], `${page} ${width}`);
+      assert.deepEqual(show(251), [0, ['tb-pv-off']], `${page} ${width}`);
+    }
+    for (const width of [960, 901, 900, 768, 390]) {
+      assert.equal(bar(page, width, 300, { first: 50 }).crumb, 50, `${page} ${width}`);
+      assert.equal(bar(page, width, 300, { first: 51 }).crumb, 0, `${page} ${width}`);
+    }
   }
 });

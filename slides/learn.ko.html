@@ -1086,6 +1086,14 @@ body{overflow:auto;}
     ['tb-pv-off', 'tb-tight'].forEach(function(c){
       if(auth.getBoundingClientRect().right > limit) tb.classList.add(c);
     });
+    /* If the chapter name is cut, drop the visitor count and lay out again; if it is still cut, show none of it */
+    if(!fitCrumb(tb, crumb, prog, right)){
+      tb.classList.add('tb-pv-off');
+      if(!fitCrumb(tb, crumb, prog, right)) crumb.style.maxWidth = '0px';
+    }
+  }
+  /* Lay out breadcrumb and progress bar; returns whether the chapter name shows whole */
+  function fitCrumb(tb, crumb, prog, right){
     /* Measure both bounds while the layout is still settled, then let the
        breadcrumb loose to read its natural width. The other order lets a very
        long title shove the button group out of the viewport, which skews the
@@ -1105,10 +1113,9 @@ body{overflow:auto;}
       tb.classList.add('tb-prog-sm');
       if(want > room()) tb.classList.add('tb-prog-off');
     }
-    var fits = Math.max(0, room()), first = crumb.firstElementChild;
-    /* On narrow screens, if even the chapter name will not fit whole, show none of it */
-    if(window.innerWidth <= 900 && first && first.offsetWidth > fits) fits = 0;
-    crumb.style.maxWidth = fits + 'px';
+    crumb.style.maxWidth = Math.max(0, room()) + 'px';
+    var first = crumb.firstElementChild;
+    return !first || first.getBoundingClientRect().right <= crumb.getBoundingClientRect().right + .5;
   }
   window.addEventListener('resize', fitTopbar);
   /* The sign-in button, the visitor count and the undo button all turn up late, and

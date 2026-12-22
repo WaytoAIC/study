@@ -1079,6 +1079,14 @@ body{overflow:auto;}
     ['tb-pv-off', 'tb-tight'].forEach(function(c){
       if(auth.getBoundingClientRect().right > limit) tb.classList.add(c);
     });
+    /* 篇章名露不全，就收起访问人数再排一遍；还露不全就整条不显示，不露半个字 */
+    if(!fitCrumb(tb, crumb, prog, right)){
+      tb.classList.add('tb-pv-off');
+      if(!fitCrumb(tb, crumb, prog, right)) crumb.style.maxWidth = '0px';
+    }
+  }
+  /* 排面包屑和进度条；返回篇章名有没有露全 */
+  function fitCrumb(tb, crumb, prog, right){
     /* 先在稳定状态下量两个边界，再放开面包屑量它想要多宽：
        顺序反了的话，超长标题会把按钮组顶出视口，右界就量歪了 */
     var left = crumb.getBoundingClientRect().left;
@@ -1096,10 +1104,9 @@ body{overflow:auto;}
       tb.classList.add('tb-prog-sm');
       if(want > room()) tb.classList.add('tb-prog-off');
     }
-    var fits = Math.max(0, room()), first = crumb.firstElementChild;
-    /* 窄屏上连篇章名都放不全，就整条不显示，不露半个字 */
-    if(window.innerWidth <= 900 && first && first.offsetWidth > fits) fits = 0;
-    crumb.style.maxWidth = fits + 'px';
+    crumb.style.maxWidth = Math.max(0, room()) + 'px';
+    var first = crumb.firstElementChild;
+    return !first || first.getBoundingClientRect().right <= crumb.getBoundingClientRect().right + .5;
   }
   window.addEventListener('resize', fitTopbar);
   /* 登录按钮、访问人数、「标为未学会」都是后到的，哪个冒出来都会改写可用空间。
