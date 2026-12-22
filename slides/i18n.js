@@ -542,14 +542,42 @@
 
   /* 菜单里每种语言点了去哪。这一页有没有译文看页头的 hreflang（上游课页自带，seo_heads.py 不会补；以后给电商课补译文，要在各语言页头自己加上）；
      没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文），也别把人带到同名的另一节课（「SEO 与 GEO」英韩旧 6 讲） */
-  function langTarget(cur, id) {
-    if (document.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
+  function langTarget(page, cur, id) {
+    if (page.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
       return { href: locFile(cur, id) + location.hash, home: false };
     }
     return { href: locFile('home.html', id), home: true };
   }
 
+  var langs = [
+    { id: 'zh', label: '中文', homeLabel: '中文 (首页)' },
+    { id: 'en', label: 'English', homeLabel: 'English (home)' },
+    { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
+  ];
+
+  /* 阅读页（learn*.html）有自己的语言按钮，只会按课名换语言。框里这节课没有那种语言的译文时，照上面同一条规矩去首页，
+     不然会落到阅读页的第一节，或者同名的另一节课 */
+  function syncReaderLinks() {
+    var box = document.getElementById('langSwitcher'), frame = document.getElementById('lessonFrame');
+    if (!box || !frame) return;
+    function sync() {
+      var page = null;
+      try { page = frame.contentDocument; } catch (e) {}
+      if (!page || !page.querySelector('link[rel="canonical"]')) return;   // 课还没装进来
+      box.querySelectorAll('a').forEach(function (a) {
+        var id = (/\.(en|ko)\.html/.exec(a.getAttribute('href')) || ['', 'zh'])[1];
+        if (id === LANG) return;
+        var target = langTarget(page, 'learn.html', id);
+        a.setAttribute('href', target.href);
+        a.textContent = langs.filter(function (l) { return l.id === id; })[0][target.home ? 'homeLabel' : 'label'];
+      });
+    }
+    frame.addEventListener('load', sync);
+    box.addEventListener('click', sync, true);
+  }
+
   function injectSwitcher() {
+    syncReaderLinks();
     if (document.getElementById('lang-switcher')) return;
     /* 页面自带语言切换 UI 时，声明 data-no-floating-switcher 可禁用浮动切换器 */
     if (document.documentElement.hasAttribute('data-no-floating-switcher')) return;
@@ -582,12 +610,6 @@
     ].join('');
     document.head.appendChild(style);
 
-    var langs = [
-      { id: 'zh', label: '中文', homeLabel: '中文 (首页)' },
-      { id: 'en', label: 'English', homeLabel: 'English (home)' },
-      { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
-    ];
-
     var box = document.createElement('div');
     box.id = 'lang-switcher';
 
@@ -615,7 +637,7 @@
         a.className = 'active';
         a.href = 'javascript:void(0)';
       } else {
-        var target = langTarget(cur, l.id);
+        var target = langTarget(document, cur, l.id);
         a.href = target.href;
         if (target.home) a.textContent = l.homeLabel;
         a.addEventListener('click', function () {
