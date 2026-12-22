@@ -6,3 +6,4 @@ import('./reader-priority.test.mjs');
 import('./aic-rel.test.mjs');
 import('./inline-scripts.test.mjs');
 import('./upstream-sync.test.mjs');
+import('./topbar.test.mjs');
