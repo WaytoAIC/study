@@ -272,18 +272,24 @@ test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手�
   }
 });
 
-/* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名会被悄悄改回去 */
-test('《AI 教我学习》《解剖 OpenAI Codex》：目录里的课名就是课页的标题', () => {
-  let checked = 0;
+/* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名、分组、顺序会被悄悄改回去 */
+test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名就是课页的标题', () => {
+  const PARTS = { 'p-learn': [2, 3, 3, 3], 'p-codex': [5, 4, 3, 5, 3, 3, 4, 3, 2] };   // 每组几节
   for (const lang of Object.keys(LANGS)) {
-    for (const l of reader(lang).flat.filter(l => /^(learn|codex)-\d+\.html$/.test(l.file))) {
-      const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
-      const [h1] = createDocument(read('slides/' + page)).querySelectorAll('h1');
-      assert.equal(l.title, h1.textContent.replace(/\s+/g, ' ').trim(), page);
-      checked++;
+    const { parts } = reader(lang);
+    for (const [id, sizes] of Object.entries(PARTS)) {
+      const part = parts.find(p => p.id === id);
+      assert.ok(part, `${lang} 目录里没有 ${id}`);
+      const groups = [...part.topics].map(t => [...t.lessons]), lessons = groups.flat();
+      assert.deepEqual(groups.map(g => g.length), sizes, `${lang} ${id} 分组`);
+      assert.deepEqual(lessons.map(l => l.file), lessons.map((_, i) => id === 'p-learn' ? `learn-${i + 1}.html` : `codex-${String(i + 1).padStart(2, '0')}.html`), `${lang} ${id} 顺序`);
+      for (const l of lessons) {
+        const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
+        const [h1] = createDocument(read('slides/' + page)).querySelectorAll('h1');
+        assert.equal(l.title, h1.textContent.replace(/\s+/g, ' ').trim(), page);
+      }
     }
   }
-  assert.ok(checked >= 43, `只查到 ${checked} 节`);
 });
 
 /* 卡片上的数字打开页面后会现算；标题、简介、搜索结果里的是写死的，目录一动就过时 */
