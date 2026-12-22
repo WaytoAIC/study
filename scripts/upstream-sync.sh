@@ -28,7 +28,7 @@ git ls-files --cached -- 'slides/*.tw.html' 'slides/*.hk.html' 'slides/*.tw.js' 
 [ -s /tmp/exclude.txt ] && { xargs git rm -q --cached -- < /tmp/exclude.txt; xargs rm -f -- < /tmp/exclude.txt; }
 
 python3 - << 'PY'
-import re, glob, os, subprocess, sys
+import re, glob, json, os, subprocess, sys
 def rd(p): return open(p, encoding='utf-8').read()
 def wr(p, s): open(p, 'w', encoding='utf-8').write(s)
 def head(p): return subprocess.run(['git', 'show', 'HEAD:' + p], capture_output=True, text=True, check=True).stdout  # 合并前我们的版本
@@ -47,14 +47,14 @@ if '\n/* 默认轨道' not in up:
     up = up.replace('\n/* ── 工具：扁平化', ours[ts:te] + '\n/* ── 工具：扁平化', 1)
 wr('slides/course-data.js', up)
 for p, b in [('slides/course-data.en.js', 'WaytoAIC · AI Commerce'), ('slides/course-data.ko.js', 'WaytoAIC · AI 커머스')]: wr(p, brand(rd(p), b))
-# 上游手写的条目是 file: '…'，脚本生成的是 "file": "…"，凡是读条目的地方两种都要认；课名里有转义的引号也要读全
-def field(name, q): return r'''"?\b%s"?\s*:\s*(["'])((?:\\.|(?!\%d).)*)\%d''' % (name, q, q)
-def lessons(s): return [f for _, f in re.findall(field('file', 1), s)]
-# 三份目录都核一遍：有课重复、电商课丢了就停下；别的课少了只列出来，可能是上游自己撤的
-for p in ['slides/course-data.js', 'slides/course-data.en.js', 'slides/course-data.ko.js']:
-    now = lessons(rd(p)); lost = [f for f in lessons(head(p)) if f not in now]
-    twice = sorted({f for f in now if now.count(f) > 1}); aic = [f for f in lost if f.startswith('aic-')]
-    if twice or aic: sys.exit('%s 不对，先别提交。重复的课: %s；丢了的电商课: %s' % (p, twice, aic))
+# 目录和顺序表交给 node 读，不用正则：上游有手写的单引号条目，也有脚本生成的双引号条目，还可能带转义
+def js(src): return json.loads(subprocess.run(['node', '-e', "console.log(JSON.stringify(require('vm').runInNewContext(require('fs').readFileSync(0, 'utf8'))))"], input=src, capture_output=True, text=True, check=True).stdout)
+def lessons(s): return js('var window = {}, location = { search: "?preview=1" }, localStorage = { getItem() {}, setItem() {} };' + s + ';window.COURSE_FLAT.map(l => l.file)')
+# 三份目录都核一遍：有课重复、课页不在、电商课丢了就停下；别的课少了只列出来，可能是上游自己撤的
+for l in ['', '.en', '.ko']:
+    p = 'slides/course-data%s.js' % l; now = lessons(rd(p)); lost = [f for f in lessons(head(p)) if f not in now]
+    bad = {'重复的课': sorted({f for f in now if now.count(f) > 1}), '课页不在': [f for f in now if not os.path.exists('slides/' + f[:-5] + l + '.html')], '丢了的电商课': [f for f in lost if f.startswith('aic-')]}
+    if any(bad.values()): sys.exit('%s 不对，先别提交: %s' % (p, {k: v for k, v in bad.items() if v}))
     if lost: print('%s 少了这些课，确认是上游撤的还是合并丢的: %s' % (p, lost))
 for p in glob.glob('slides/exam-*.html'):
     s = rd(p)
@@ -65,8 +65,7 @@ for p in glob.glob('slides/exam-*.html'):
     wr(p, s)
 # 页面顺序表：取上游 SLIDE_ORDER，剔除不存在/被剔除的条目
 upnav = subprocess.run(['git', 'show', 'upstream/main:slides/nav-inject.js'], capture_output=True, text=True).stdout
-m = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', upnav)
-ent = [(f, re.sub(r'\\(.)', r'\1', t)) for _, f, _, t in re.findall(field('file', 1) + r'\s*,\s*' + field('title', 3), m.group(0))]
+ent = [(x['file'], x['title']) for x in js(re.search(r'const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);', upnav).group(1))]
 kept = [(f, t) for f, t in ent if not re.search(r'^elder|\.(tw|hk)\.', f) and os.path.exists('slides/' + f)]
 block = 'const SLIDE_ORDER = [\n' + ''.join("  { file: '%s', title: '%s', num: 0 },\n" % (f, t.replace('\\', '\\\\').replace("'", "\\'")) for f, t in kept) + '];'
 nav = rd('slides/nav-inject.js'); m2 = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', nav)
@@ -78,8 +77,6 @@ for p in glob.glob('slides/*.html'):
 for r in sorted(refs):
     if not os.path.exists('slides/' + r):
         wr('slides/' + r, "/* %s — WaytoAIC 版：已停用（上游后端耦合脚本占位壳）。原实现见 upstream。 */\n(function () { 'use strict'; })();\n" % r); print('补占位壳:', r)
-missing = [f for f in set(lessons(up)) if not os.path.exists('slides/' + f)]
-print('课程数据引用缺失页:', missing)
 PY
 # 头部元数据 = 框架层机械补丁：标题/canonical/hreflang/og/JSON-LD 换成本站、锁定课节声明（正文不动）；再从课程数据出 sitemap/llms 和首页课程地图
 python3 scripts/seo_heads.py --all

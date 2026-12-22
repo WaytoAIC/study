@@ -48,7 +48,8 @@ function sync(t, { upstream = {}, ours = {} }) {
 
   mkdirSync(up);
   git(up, 'init', '-q', '-b', 'main');
-  commit(up, { [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '' }, '上次同步到这里');
+  const pages = [[OURS, ''], [read(EN), '.en'], [read(KO), '.ko']].flatMap(([s, l]) => catalog(s).files.map(f => ['slides/' + f.replace(/\.html$/, l + '.html'), '']));
+  commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '' }, '上次同步到这里');
   git(dir, 'clone', '-q', '-o', 'upstream', up, site);
   commit(site, {
     [ZH]: OURS, 'slides/course-priority.js': '', 'slides/aic-rel.js': '', 'docs/派生台账.md': '上次同步上游: 0000000\n',
@@ -80,30 +81,37 @@ function checkCatalog(r, ...added) {
   assert.equal(now.track, 'aic');
   assert.equal(source.split('/* 默认轨道').length, 2, '默认轨那段只能有一份');
 }
-// 上游有两种写法：手写的用单引号，脚本生成的用双引号；课名里两种引号都可能出现
+// 上游有两种写法：手写的用单引号，脚本生成的用双引号。课名里两种引号都可能出现，脚本还可能把汉字写成 \\u 转义
 const TITLE = `带 ' 和 " 的课名`;
+const ascii = s => JSON.stringify(s).replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const lesson = f => `            { file: '${f}', title: '${TITLE.replace("'", "\\'")}', desc: '', tag: '入门' },\n`;
-const generated = f => `            { "file": "${f}", "title": ${JSON.stringify(TITLE)}, "desc": "", "tag": "入门" },\n`;
+const generated = f => `            { "file": "${f}", "title": ${ascii(TITLE)}, "desc": "", "tag": "入门" },\n`;
 
 test('上游没改到同一处：电商篇章不会插两遍', t => {
-  const r = sync(t, { upstream: { [ZH]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('up-a.html') + generated('up-b.html')) } });
+  const r = sync(t, { upstream: { [ZH]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('up-a.html') + generated('up-b.html')), 'slides/up-a.html': '', 'slides/up-b.html': '' } });
   checkCatalog(r, 'up-a.html', 'up-b.html');
   assert.equal(r.out('docs/派生台账.md'), `上次同步上游: ${r.tip}\n`);
 });
 
 test('上游也在末尾加了篇章、两边撞车：取上游整份，再把电商篇章补回来', t => {
   const part = `\n    { id: 'p-up', num: '新', title: '新篇', color: '#000', topics: [{ id: 't-up', title: '新', lessons: [\n${lesson('up-tail.html')}    ] }] },`;
-  checkCatalog(sync(t, { upstream: { [ZH]: s => s.replace(PARTS_END, part + PARTS_END) } }), 'up-tail.html');
+  checkCatalog(sync(t, { upstream: { [ZH]: s => s.replace(PARTS_END, part + PARTS_END), 'slides/up-tail.html': '' } }), 'up-tail.html');
 });
 
 test('同一节课我们和上游各加了一遍：停下来，并说出是哪份目录、哪节课', t => {
   const last = s => s.lastIndexOf(FIRST_LESSONS) + FIRST_LESSONS.length;
   const r = sync(t, {
-    ours: { [EN]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('both.html')) },
+    ours: { [EN]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + lesson('both.html')), 'slides/both.en.html': '' },
     upstream: { [EN]: s => s.slice(0, last(s)) + generated('both.html') + s.slice(last(s)) },
   });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /course-data\.en\.js.*重复的课: \['both\.html'\]/);
+  assert.match(r.stderr, /course-data\.en\.js.*'重复的课': \['both\.html'\]/);
+});
+
+test('上游的韩文目录收了一节没有韩文页的课：停下来，不把死链带上线', t => {
+  const r = sync(t, { upstream: { [KO]: s => s.replace(FIRST_LESSONS, FIRST_LESSONS + generated('no-page.html')) } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /course-data\.ko\.js.*'课页不在': \['no-page\.html'\]/);
 });
 
 test('上游换了写法的课也进顺序表，单独打开时有上一节、下一节', t => {
