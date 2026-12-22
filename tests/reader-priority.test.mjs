@@ -303,11 +303,12 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
 
 /* 没收进目录的几节讲的是本站没有的助手。上游原文里第 26、34 节各有一句指过去，已经删掉；同步要是带回来，这里会报错 */
 const SITE = 'https://study.waytoaic.com/slides/';
-/* 单引号、双引号、不带引号，前面带不带 ./ 或整个网址，都认得 */
-const linksIn = (html, file) => [...html.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(m => new URL((m[1] ?? m[2] ?? m[3]).trim(), SITE + file)).filter(u => u.href.startsWith(SITE)).map(u => u.pathname.slice('/slides/'.length));
+/* 单引号、双引号、不带引号，前面带不带 ./ 或整个网址，写成 &#51; 或 %33 这样的编码，都认得 */
+const decode = s => s.replace(/&#(?:x([\da-f]+)|(\d+));?/gi, (_, hex, dec) => String.fromCodePoint(hex ? parseInt(hex, 16) : +dec)).replace(/&amp;/g, '&');
+const linksIn = (html, file) => [...html.matchAll(/\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(m => new URL(decode(m[1] ?? m[2] ?? m[3]).trim(), SITE + file)).filter(u => u.href.startsWith(SITE)).map(u => decodeURIComponent(u.pathname).slice('/slides/'.length));
 test('《AI 教我学习》课页里不指到目录外的课', () => {
-  assert.deepEqual(linksIn(`<a href="./learn-30.html?x#y"><a class=a href='learn-31.en.html'><a href=learn-32.html><a HREF = "${SITE}learn-33.ko.html"><a href="https://x.com/slides/learn-35.html">`, 'learn-1.html'),
-    ['learn-30.html', 'learn-31.en.html', 'learn-32.html', 'learn-33.ko.html'], '取链接的办法漏了写法');
+  assert.deepEqual(linksIn(`<a href="./learn-30.html?x#y"><a class=a href='learn-31.en.html'><a href=learn-32.html><a HREF = "${SITE}learn-33.ko.html"><a href="https://x.com/slides/learn-35.html"><a href="learn-&#51;0.html"><a href='learn-3&#x31;.html'><a href="learn-%332.html">`, 'learn-1.html'),
+    ['learn-30.html', 'learn-31.en.html', 'learn-32.html', 'learn-33.ko.html', 'learn-30.html', 'learn-31.html', 'learn-32.html'], '取链接的办法漏了写法');
   for (const lang of Object.keys(LANGS)) {
     const files = [...reader(lang).parts.find(p => p.id === 'p-learn').topics].flatMap(t => [...t.lessons].map(l => l.file)), out = [];
     for (const f of files) {
@@ -320,6 +321,7 @@ test('《AI 教我学习》课页里不指到目录外的课', () => {
 
 test('站点地图和目录一致：首页和每节课每种语言各一条，不多不少不重复，语言互链齐全，日期跟课页页头写的一样', () => {
   const CODE = { zh: 'zh-CN', en: 'en', ko: 'ko' }, langs = Object.keys(LANGS), named = (f, lang) => lang === 'zh' ? f : f.replace('.html', `.${lang}.html`);
+  const UNDATED = /^(aic-.+|vector-db-\d\.(en|ko))\.html$/; // 电商课和向量数据库的英文、韩文版，页头原来就没写日期；别的页都要有
   const got = new Map();
   for (const block of read('sitemap.xml').split('<url>').slice(1)) {
     const loc = block.match(/<loc>([^<]+)<\/loc>/)[1];
@@ -335,17 +337,18 @@ test('站点地图和目录一致：首页和每节课每种语言各一条，�
       want.push(SITE + page);
       assert.ok(entry, page + ' 不在站点地图里');
       assert.deepEqual(entry.alt, alt, page + ' 的语言互链');
-      assert.equal(entry.day, (read('slides/' + page).split('</head>')[0].match(/"dateModified"\s*:\s*"(\d{4}-\d{2}-\d{2})/) || [])[1], page + ' 的日期');
+      const day = (read('slides/' + page).split('</head>')[0].match(/"dateModified"\s*:\s*"([^"]*)"/) || [])[1];
+      if (day !== undefined || !UNDATED.test(page)) assert.equal(new Date(day || NaN).getTime() && new Date(day).toISOString().slice(0, 10), day, page + ' 页头的日期没写或写错');
+      assert.equal(entry.day, day, page + ' 的日期');
     }
   }
   assert.deepEqual([...got.keys()].sort(), want.sort(), '站点地图里多出来的页');
 });
 
-/* 上游的阅读页能按选的路线精简目录，本站的没有，选路页里说会精简的几句删掉了。同步要是带回来，这里会报错；哪天本站也做了这个功能，就不用查了 */
-test('选路页不说目录会自动精简，除非阅读页真有这个功能', () => {
+/* 上游的阅读页能按选的路线精简目录，本站的没有，选路页里说会精简的几句删掉了。同步要是带回来，这里会报错；哪天本站真做了这个功能，把这条换成点选路线、看目录变没变 */
+test('选路页不说目录会自动精简，本站的阅读页没有这个功能', () => {
   const SAYS = { zh: /精简|目录顶部/, en: /trims? itself|top of the TOC/i, ko: /목차가[^.]{0,24}(줄어|간추)|목차 맨 위/ };
   for (const [lang, c] of Object.entries(LANGS)) {
-    if (read('slides/' + c.page).includes('ai_build_route_v1')) continue;
     const page = lang === 'zh' ? 'roadmap.html' : `roadmap.${lang}.html`;
     assert.doesNotMatch(read('slides/' + page), SAYS[lang], page);
     assert.doesNotMatch(reader(lang).flat.find(l => l.file === 'roadmap.html').desc, SAYS[lang], c.data);
