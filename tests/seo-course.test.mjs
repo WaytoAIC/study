@@ -64,6 +64,7 @@ test('免费的是新课头两讲；英文、韩文旧课的头两讲照旧免�
 test('每章头两节免费，正文里不能又截一段；这门课三种语言免费的六页，连截断脚本也不带', () => {
   const cutShort = course('zh').parts.filter(p => !p.prologue && !p.freeAll).flatMap(p => files(p).slice(0, 2)).filter(f => /class="[^"]*\bpaywall-locked\b/.test(read('slides/' + f)));
   assert.deepEqual(plain(cutShort), []);
+  assert.match(course('zh').parts.find(p => p.id === 'p-seo').desc, /不承诺排名。前两节免登录，其余登录后学习。$/);
   for (const lang of ['zh', 'en', 'ko']) for (const f of seo(lang).slice(0, 2)) assert.doesNotMatch(read('slides/' + named(f, lang)), /paywall(-locked|\.js)/, named(f, lang));
 });
 
