@@ -61,9 +61,10 @@ test('免费的是新课头两讲；英文、韩文旧课的头两讲照旧免�
   }
 });
 
-test('每章头两节免费，正文里不能又截一段', () => {
+test('每章头两节免费，正文里不能又截一段；这门课三种语言免费的六页，连截断脚本也不带', () => {
   const cutShort = course('zh').parts.filter(p => !p.prologue && !p.freeAll).flatMap(p => files(p).slice(0, 2)).filter(f => /class="[^"]*\bpaywall-locked\b/.test(read('slides/' + f)));
   assert.deepEqual(plain(cutShort), []);
+  for (const lang of ['zh', 'en', 'ko']) for (const f of seo(lang).slice(0, 2)) assert.doesNotMatch(read('slides/' + named(f, lang)), /paywall(-locked|\.js)/, named(f, lang));
 });
 
 test('同名不同课的 6 页，中文和英韩互不声明译文；英韩之间照旧', () => {
@@ -84,6 +85,43 @@ test('全章目录页列的课和目录一样；18 讲都能回到它；两张�
   assert.deepEqual([...guide.matchAll(/class="sc-guide-card" href="([^"]+)"/g)].map(m => m[1]), seo('zh'));
   for (const file of seo('zh')) assert.match(read('slides/' + file), /href="seo-guide\.html"/, file);
   for (const page of ['seo-guide.html', 'seo-gallery.html']) assert.match(read('slides/' + page), /src="i18n\.js[^>]*>[\s\S]*src="nav-inject\.js/, page);
+  for (const n of ['https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2026120136号-1<', 'webSearch?code=44030002017077" target="_blank" rel="noopener">粤公网安备44030002017077号<']) assert.ok(cut("bar.id = 'wa-icp-bar'", 'document.body.appendChild(bar)').includes(n), n);
+});
+
+/* 运维仓 D28：原课页不改，「交给 Agent」放在本章目录页；提示词里说到的两段，14 讲案例都有、基础四讲没有 */
+test('本章目录页有「交给 Agent」：不跑脚本也读得到，四段都在，说到的内容课页里真有', () => {
+  const prompt = read('slides/seo-guide.html').match(/<pre[^>]*id="agentPrompt"[^>]*>([^<]*)<\/pre>/)[1];
+  for (const part of ['目标：', '我要办的事：', '步骤：', '验证（全部满足才算完成）：', '必须我自己做的事（你不要代做）：', 'https://study.waytoaic.com/slides/seo-guide.html ']) assert.ok(prompt.includes(part), part);
+  const has = word => seo('zh').filter(f => read('slides/' + f).includes(word));
+  assert.deepEqual(has('把这一讲用到自己的业务'), seo('zh').slice(4));
+  assert.deepEqual(has('本节交付'), seo('zh').slice(4));
+});
+
+test('配图索引分得清哪些是原图、哪些是课程新生成的；全章目录页写的配图处数是真的', () => {
+  const caps = [...read('slides/seo-gallery.html').matchAll(/<figure[\s\S]*?<\/figure>/g)].map(m => m[0]), of = (re, list = caps) => list.filter(c => re.test(c)).length;
+  assert.deepEqual([caps.length, of(/沿用黄啊码原文配图/), of(/依原文图意重新生成/), of(/foundations\//)], [32, 22, 6, 4]);
+  assert.equal(of(/-dog[-.]/), of(/依原文图意重新生成/, caps.filter(c => /-dog[-.]/.test(c))));
+  const used = seo('zh').flatMap(f => read('slides/' + f).split('</head>')[1].match(/<img[^>]*\ssrc="images\/seo-geo\//g) || []).length;
+  assert.ok(read('slides/seo-guide.html').includes(`${used} 处正文配图`), String(used));
+});
+
+/* 练习工具在浏览器里跑，这里搭一个够用的假页面 */
+test('练习工具：改了输入，旧结果就清掉；清单勾选记录，网址带不带 .html 是同一份', () => {
+  const node = more => { const on = {}; return { dataset: {}, textContent: '', addEventListener(k, f) { (on[k] ||= []).push(f); }, fire(k) { (on[k] || []).forEach(f => f({ preventDefault() {} })); }, ...more }; };
+  const fields = Object.entries({ revenue: '100', cash_cost: '30', hours: '2', hourly: '10' }).map(([name, value]) => ({ name, value }));
+  const out = node({ textContent: '填写后点一下' }), form = node({ dataset: { scWorkbook: 'economics' }, querySelectorAll: () => fields, querySelector: q => q === '[data-output]' ? out : node() });
+  const saved = new Map(), open = path => {
+    const box = node({ name: 'a', checked: false });
+    const list = { querySelectorAll: () => [box], querySelector: () => node() };
+    vm.runInNewContext(read('slides/seo-course.js'), { location: { pathname: path }, localStorage: { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) },
+      document: { querySelectorAll: q => q === '[data-sc-workbook]' ? [form] : q === '[data-sc-checklist]' ? [list] : [] } });
+    return box;
+  };
+  const box = open('/slides/seo-final.html');
+  form.fire('submit'); assert.match(out.textContent, /^确认收入减直接成本：70\.00\n再减未重复计算的时间机会成本：50\.00/);
+  fields[0].value = '200'; form.fire('input'); assert.equal(out.textContent, '填写后点一下');
+  box.checked = true; box.fire('change');
+  assert.equal(open('/slides/seo-final').checked, true);
 });
 
 /* 上游的配图有的单张 1.5 MB，手机上要等很久：页面里放 -small.webp，点开再看原图 */
@@ -95,9 +133,9 @@ test('页面上直接显示的图，单张不超过 400 KB', () => {
   assert.deepEqual([...heavy], []);
 });
 
-/* 运维仓 D29：线上页面不写整理过程。上游原来有「重新生成并替换为小狗」「保留作者的老号经历」这类话，同步要是带回来，这里会报错 */
+/* 运维仓 D29：线上页面不写整理过程。上游原来有「其中六张“小黑”图已重新生成并替换为小狗」「保留作者的老号经历」这类话，同步要是带回来，这里会报错 */
 test('两张辅助页和各讲的简介不写整理过程；目录、课页、全章目录页的简介是同一句', () => {
-  for (const page of ['seo-guide.html', 'seo-gallery.html']) assert.doesNotMatch(read('slides/' + page), /重新生成|小黑|双眼睁开|素材位置|docs\//, page);
+  for (const page of ['seo-guide.html', 'seo-gallery.html']) assert.doesNotMatch(read('slides/' + page), /小黑|双眼睁开|素材位置|docs\//, page);
   const guide = read('slides/seo-guide.html');
   for (const { file, desc } of course('zh').parts.find(p => p.id === 'p-seo').topics.flatMap(t => t.lessons)) {
     assert.doesNotMatch(desc, /原文|保留|作者列出/, file);

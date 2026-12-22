@@ -8,7 +8,8 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
   document.querySelectorAll('[data-sc-quiz]').forEach(function (root) {
-    var out = root.querySelector('[data-feedback]');
+    var out = root.querySelector('[data-feedback]'), hint = out.textContent;
+    root.addEventListener('change', function () { out.textContent = hint; delete out.dataset.state; });   // 换了选项，上一次的判断不算数
     root.querySelector('button').addEventListener('click', function () {
       var checked = root.querySelector('input:checked');
       if (!checked) { out.textContent = '请先选择一项，再核对解释。'; return; }
@@ -18,7 +19,7 @@
     });
   });
   document.querySelectorAll('[data-sc-workbook]').forEach(function (form) {
-    var out = form.querySelector('[data-output]');
+    var out = form.querySelector('[data-output]'), hint = out.textContent;
     var mode = form.dataset.scWorkbook;
     function values() {
       var result = {};
@@ -33,7 +34,7 @@
       }
       return data;
     }
-    form.addEventListener('input', render);
+    form.addEventListener('input', function () { out.textContent = hint; render(); });   // 改了输入，旧结果不算数
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       var data = render();
@@ -73,7 +74,7 @@
   document.querySelectorAll('[data-sc-checklist]').forEach(function (root) {
     var checks = Array.from(root.querySelectorAll('input[type=checkbox]'));
     var out = root.querySelector('[data-progress]');
-    var key = 'seo_geo_acceptance_v1_' + location.pathname.split('/').pop();
+    var key = 'seo_geo_acceptance_v1_' + location.pathname.split('/').pop().replace(/\.html$/, '');
     var storageAvailable = true;
     try {
       var saved = JSON.parse(localStorage.getItem(key) || '[]');

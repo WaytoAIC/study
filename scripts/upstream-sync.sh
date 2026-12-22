@@ -20,12 +20,13 @@ for f in $OURS; do git ls-files --error-unmatch "$f" >/dev/null 2>&1 && git chec
 # 内容层冲突一律取上游：课页 <head> 被 seo_heads.py 改过，上游一改同页就会撞；取上游后下面重打页头补丁即可
 THEIRS=$(git diff --name-only --diff-filter=U | grep -E '^slides/(exam-|course-data|[^/]+\.html$)' || true)
 [ -n "$THEIRS" ] && { echo "$THEIRS" | xargs git checkout --theirs -- ; echo "$THEIRS" | xargs git add -- ; }
-[ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "仍有未处理冲突："; git diff --name-only --diff-filter=U; exit 1; }
-
-# 剔除不要的上游文件
+# 剔除不要的上游文件。放在查冲突之前：我们没收、上游又改过的文件，合并时会算成冲突
 git ls-files --cached -- 'slides/*.tw.html' 'slides/*.hk.html' 'slides/*.tw.js' 'slides/*.hk.js' 'slides/elder*' \
-  'slides/certificate.en.html' 'slides/certificate.ko.html' 'slides/playground/*' 'slides/redesign-preview.html' 'tools/*' 'docs/seo-geo/*' > /tmp/exclude.txt || true
+  'slides/certificate.en.html' 'slides/certificate.ko.html' 'slides/playground/*' 'slides/redesign-preview.html' > /tmp/exclude.txt || true
+# 这两个目录只剔上游带来的；我们自己提交过的留着
+git -c core.quotepath=false ls-files --cached -- 'tools/*' 'docs/seo-geo/*' | sort -u | while read -r f; do git cat-file -e "HEAD:$f" 2>/dev/null || echo "$f"; done >> /tmp/exclude.txt
 [ -s /tmp/exclude.txt ] && { xargs git rm -q --cached -- < /tmp/exclude.txt; xargs rm -f -- < /tmp/exclude.txt; }
+[ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "仍有未处理冲突："; git diff --name-only --diff-filter=U; exit 1; }
 
 python3 - << 'PY'
 import re, glob, json, os, subprocess, sys

@@ -42,7 +42,8 @@ function head(file) {
   }
   return headCache.get(file);
 }
-const declares = (file, lang) => head(file).includes(` hreflang="${HREFLANG[lang]}"`);
+// 页头里写着「这种语言的版本就是那一页」，网址也要对得上
+const declares = (file, lang, other) => head(file).includes(` hreflang="${HREFLANG[lang]}" href="${SITE}/slides/${other}"`);
 const indexable = (file) => {
   const h = head(file);
   return h !== null && !/<meta name="robots" content="[^"]*noindex/.test(h);
@@ -78,8 +79,8 @@ const out = ['<?xml version="1.0" encoding="UTF-8"?>',
 let n = 0;
 for (const variants of [home, ...pages.values()]) {
   for (const [lang, f] of Object.entries(variants)) {
-    // 互为译文的才写进一组：看这一页页头声明了哪些语言（「SEO 与 GEO」有 6 页中文换了新课、英韩还是旧课，文件名一样但不是同一课）
-    const alts = Object.entries(variants).filter(([lg]) => variants === home || lg === lang || declares(f, lg));
+    // 互为译文的才写进一组：两边页头都指着对方才算（「SEO 与 GEO」有 6 页中文换了新课、英韩还是旧课，文件名一样但不是同一课）
+    const alts = Object.entries(variants).filter(([lg, g]) => variants === home || lg === lang || (declares(f, lg, g) && declares(g, lang, f)));
     const links = alts.length > 1
       ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${loc(f)}"/>`)
         .concat(alts.some(([lg]) => lg === 'zh') ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${loc(variants.zh)}"/>`] : [])

@@ -29,14 +29,16 @@ function upstreamCatalog() {
   return s;
 }
 
-function sync(t, { upstream = {}, ours = {} }) {
+function sync(t, { base = {}, upstream = {}, ours = {} }) {
   const dir = mkdtempSync(path.join(tmpdir(), 'upstream-sync-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const up = path.join(dir, 'upstream'), site = path.join(dir, 'site');
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const commit = (cwd, files, message) => {
     for (const [f, text] of Object.entries(files)) {
-      const at = path.join(cwd, f), before = existsSync(at) ? readFileSync(at, 'utf8') : '';
+      const at = path.join(cwd, f);
+      if (text === null) { rmSync(at); continue; }   // 我们没收的文件
+      const before = existsSync(at) ? readFileSync(at, 'utf8') : '';
       const after = typeof text === 'function' ? text(before) : text;
       if (typeof text === 'function') assert.notEqual(after, before, `没改到 ${f}`);
       mkdirSync(path.dirname(at), { recursive: true });
@@ -50,7 +52,7 @@ function sync(t, { upstream = {}, ours = {} }) {
   git(up, 'init', '-q', '-b', 'main');
   const pages = [[OURS, ''], [read(EN), '.en'], [read(KO), '.ko']].flatMap(([s, l]) => catalog(s).files.map(f => ['slides/' + f.replace(/\.html$/, l + '.html'), '']))
     .concat(slideOrder(read(NAV)).map(([f]) => ['slides/' + f, '']));   // 顺序表里还有一张目录外的页
-  commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '' }, '上次同步到这里');
+  commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '', ...base }, '上次同步到这里');
   git(dir, 'clone', '-q', '-o', 'upstream', up, site);
   commit(site, {
     [ZH]: OURS, 'slides/course-priority.js': '', 'slides/aic-rel.js': '', 'docs/派生台账.md': '上次同步上游: 0000000\n',
@@ -97,6 +99,14 @@ test('上游自己的维护脚本、编写记录不带进来', t => {
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.out('slides/new.css'), 'x');
   for (const f of ['tools/a.py', 'docs/seo-geo/README.md']) assert.throws(() => r.out(f), { code: 'ENOENT' }, f);
+});
+
+test('我们没收的文件，上游后来又改了，同步不会卡住；我们自己放进 tools/ 的留着', t => {
+  const skipped = { 'tools/a.py': 'x\n', 'docs/seo-geo/说明.md': 'x\n', 'slides/elder-1.html': 'x\n' };
+  const r = sync(t, { base: skipped, ours: { 'tools/ours.sh': 'ours', ...Object.fromEntries(Object.keys(skipped).map(f => [f, null])) }, upstream: Object.fromEntries(Object.keys(skipped).map(f => [f, 'x\ny\n'])) });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(r.out('tools/ours.sh'), 'ours');
+  for (const f of Object.keys(skipped)) assert.throws(() => r.out(f), { code: 'ENOENT' }, f);
 });
 
 test('上游没改到同一处：电商篇章不会插两遍', t => {

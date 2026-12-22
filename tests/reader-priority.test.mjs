@@ -66,6 +66,15 @@ test('每节课都有档位；电商轨全必学，一人公司和雷军创业�
   for (const lang of ['en', 'ko']) for (const [file, tier] of Object.entries(tierOf(reader(lang)))) if (!OLD_SEO.includes(file)) assert.equal(tier, tiers[file], lang + ' ' + file);
 });
 
+test('「SEO 与 GEO」：中文 18 讲里 11 讲建议、7 讲选修；英文、韩文旧 6 讲的档位和换课前一样', () => {
+  const zh = reader('zh'), seo = zh.flat.filter(l => l.partId === 'p-seo').map(l => l.priority);
+  assert.deepEqual(['must', 'should', 'opt'].map(t => seo.filter(x => x === t).length), [0, 11, 7]);
+  for (const lang of ['en', 'ko']) {
+    const tiers = tierOf(reader(lang));
+    assert.deepEqual(OLD_SEO.map(f => tiers[f]), ['should', 'should', 'should', 'opt', 'opt', 'opt'], lang);
+  }
+});
+
 test('人工覆盖表：课节压过主题，主题压过篇章，都压过路线标签', () => {
   const lesson = file => ({ file });
   const context = {

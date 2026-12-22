@@ -67,21 +67,21 @@ test('有译文的课照旧换到同一节，保留页内位置', () => {
 test('有译文的页面，菜单一定去译文（漏写 hreflang 会悄悄改去首页）', () => {
   const lost = [];
   for (const file of pages) {
-    if (OLD_SEO.includes(file)) continue;   // 中文换了课，英韩还是旧课，下面单独查
-    const menu = menuOf(file);
-    for (const lang of ['en', 'ko']) {
-      const own = file.replace(/(\.(en|ko))?\.html$/, `.${lang}.html`), href = menu[lang]?.href;
+    const base = file.replace(/(\.(en|ko))?\.html$/, '.html'), menu = menuOf(file);
+    for (const [lang, own] of [['zh-CN', base], ['en', base.replace('.html', '.en.html')], ['ko', base.replace('.html', '.ko.html')]]) {
+      if (OLD_SEO.includes(base) && (file === base || own === base)) continue;   // 中文换了课，英韩还是旧课，下面单独查
+      const href = menu[lang]?.href;
       if (href && !href.startsWith('javascript:') && existsSync(new URL(own, slides)) && href !== own) lost.push(`${file} → ${href}`);
     }
   }
   assert.deepEqual(lost, []);
 });
 
-test('「SEO 与 GEO」同名不同课的 6 页：中文页的菜单去英韩首页，英文、韩文之间照旧互换', () => {
+test('「SEO 与 GEO」同名不同课的 6 页：中文和英韩之间都去对方的首页，英文、韩文之间照旧互换', () => {
   for (const file of OLD_SEO) {
     const zh = menuOf(file), en = menuOf(file.replace('.html', '.en.html')), ko = menuOf(file.replace('.html', '.ko.html'));
     assert.deepEqual([zh.en.href, zh.ko.href], ['home.en.html', 'home.ko.html'], file);
     assert.deepEqual([en.ko.href, ko.en.href], [file.replace('.html', '.ko.html'), file.replace('.html', '.en.html')], file);
-    assert.deepEqual([en['zh-CN'].href, ko['zh-CN'].href], [file, file], file);
+    for (const menu of [en, ko]) assert.deepEqual(menu['zh-CN'], { href: 'home.html', text: '中文 (首页)' }, file);
   }
 });

@@ -541,9 +541,9 @@
   if (EMBED) return;
 
   /* 菜单里每种语言点了去哪。这一页有没有译文看页头的 hreflang（上游课页自带，seo_heads.py 不会补；以后给电商课补译文，要在各语言页头自己加上）；
-     没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文） */
+     没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文），也别把人带到同名的另一节课（「SEO 与 GEO」英韩旧 6 讲） */
   function langTarget(cur, id) {
-    if (id === 'zh' || document.querySelector('link[rel="alternate"][hreflang="' + id + '"]')) {
+    if (document.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
       return { href: locFile(cur, id) + location.hash, home: false };
     }
     return { href: locFile('home.html', id), home: true };
@@ -583,7 +583,7 @@
     document.head.appendChild(style);
 
     var langs = [
-      { id: 'zh', label: '中文' },
+      { id: 'zh', label: '中文', homeLabel: '中文 (首页)' },
       { id: 'en', label: 'English', homeLabel: 'English (home)' },
       { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
     ];
