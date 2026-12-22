@@ -14,10 +14,10 @@ const block = nav.match(/\n(\(function \(\) \{\n  if \(I18N\.lang === 'zh'\) ret
 const handover = nav.match(/\n(\(function \(\) \{\n  if \(!EMBED_MODE\) return;\n\n  \/\/ 只接管[\s\S]*?\n\}\)\(\);)/)[1];
 
 class Link {
-  constructor(href, menu = false) { this.attrs = { href }; this.menu = menu; this.writes = 0; }
+  constructor(href, { menu = false, tag = 'a' } = {}) { this.attrs = { href }; this.menu = menu; this.tag = tag; this.writes = 0; }
   getAttribute(k) { return this.attrs[k] ?? null; }
   setAttribute(k, v) { this.attrs[k] = v; this.writes++; }
-  matches(sel) { return sel === 'a[href]'; }
+  matches(sel) { assert.equal(sel, 'a[href]'); return this.tag === 'a'; }
   querySelectorAll() { return []; }
   closest(sel) { return sel === '#lang-switcher' ? (this.menu ? {} : null) : this; }
   get href() { return this.attrs.href; }
@@ -38,13 +38,19 @@ function run(lang, links, embed = false) {
     click(a) { let kept = true; clicks.forEach(fn => fn({ target: a, button: 0, defaultPrevented: false, preventDefault() { kept = false; } })); return { hash: top.location.hash, kept }; }
   };
 }
-const after = (lang, href, menu) => { const a = new Link(href, menu); run(lang, [a]); return a.href; };
+const after = (lang, href, opt) => { const a = new Link(href, opt); run(lang, [a]); return a.href; };
 
 const decode = s => s.replace(/&#(?:x([\da-f]+)|(\d+));?/gi, (_, hex, dec) => String.fromCodePoint(hex ? parseInt(hex, 16) : +dec)).replace(/&amp;/g, '&');
-/* 页面里所有可能成为课程链接的地址：标签里写着的（双引号、单引号、不带引号），和页内脚本拿来画链接的 'learn-24.html' 这种字样 */
+/* 取出每个 <tag> 的某个属性：双引号、单引号、不带引号都认，前面别的属性里带 > 也不会断 */
+const attrs = (html, tag, name) => [...html.matchAll(new RegExp(`<${tag}(?=[\\s/])(?:"[^"]*"|'[^']*'|[^>"'])*?[\\s"'/]${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'gi'))].map(m => decode(m[1] ?? m[2] ?? m[3]));
+/* 按浏览器的规则看这一页载入了 nav-inject.js 没有，不管地址怎么写、后面带不带 ?v= */
+const loadsNav = html => attrs(html, 'script', 'src').some(s => { try { const u = new URL(s, SITE + 'x.html'); return u.origin + u.pathname === SITE + 'nav-inject.js'; } catch { return false; } });
+/* 不载入它的只有这几页：两个跳转页、阅读页外壳、登录提示页、两个演示台、作品页和登记页。别的英文、韩文页都要查到，多一页少一页都报错 */
+const NO_NAV = ['dsh-playground', 'home', 'index', 'learn', 'locked', 'oss-playground', 'projects', 'projects-submit'];
+/* 页面里所有可能成为课程链接的地址：标签里写着的，和页内脚本拿来画链接的 'learn-24.html' 这种字样 */
 const addresses = html => {
   const body = html.slice(html.indexOf('<body'));
-  const tags = [...body.matchAll(/<a\b[^>]*?\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(m => decode(m[1] ?? m[2] ?? m[3]));
+  const tags = attrs(body, 'a', 'href');
   const words = [...body.matchAll(/(["'`])((?:\.\/)?[\w-]+\.html(?:[?#][^"'`\s]*)?)\1/g)].map(m => m[2]);
   return [...new Set([...tags, ...words])];
 };
@@ -58,13 +64,15 @@ const wanted = (href, page, lang) => {
 };
 
 test('英文、韩文课页里每个有译文的课程链接，不管怎么写，都到同一种语言的页', () => {
-  assert.deepEqual(addresses(`<body><a href="a.html"><a class=x href='./b.html#c'><a href=d.html><a HREF="learn-&#50;4.html"><script>x('e.html')</script>`), ['a.html', './b.html#c', 'd.html', 'learn-24.html', 'e.html'], '取地址的办法漏了写法');
+  assert.deepEqual(addresses(`<body><a href="a.html"><a class=x href='./b.html#c'><a href=d.html><a HREF="learn-&#50;4.html"><a title="1 > 0" href="f.html"><a data-href="g"><script>x('e.html')</script>`), ['a.html', './b.html#c', 'd.html', 'learn-24.html', 'f.html', 'e.html'], '取地址的办法漏了写法');
+  for (const src of ['"nav-inject.js?v=1"', "'nav-inject.js'", 'nav-inject.js', '"./nav-inject.js?v=1"', '"/slides/nav-inject.js"', `"${SITE}nav-inject.js#x"`, '" nav-inject.js "']) assert.ok(loadsNav(`<script defer src=${src}></script>`), `认不出 ${src}`);
+  for (const no of ['<script src="i18n.js"></script>', '<script src="../nav-inject.js"></script>', '<script data-src="nav-inject.js"></script>', '<a href="nav-inject.js">']) assert.ok(!loadsNav(no), no);
   for (const lang of LANGS) {
+    const all = readdirSync(slides).filter(f => f.endsWith(`.${lang}.html`)), pages = all.filter(f => loadsNav(read(f)));
+    assert.deepEqual(all.filter(f => !pages.includes(f)).sort(), NO_NAV.map(n => `${n}.${lang}.html`).sort(), '没查到的页和说好的不一样');
     let changed = 0;
-    for (const page of readdirSync(slides).filter(f => f.endsWith(`.${lang}.html`))) {
-      const html = read(page);
-      if (!/<script[^>]*src="nav-inject\.js/.test(html)) continue;
-      const before = addresses(html), links = before.map(h => new Link(h));
+    for (const page of pages) {
+      const html = read(page), before = addresses(html), links = before.map(h => new Link(h));
       run(lang, links);
       links.forEach((a, i) => {
         const to = wanted(before[i], page, lang);
@@ -94,7 +102,7 @@ test('不该换的都不换：语言菜单、只有中文的课、外链、页�
   for (const lang of LANGS) {
     for (const href of ['#top', 'https://www.waytoaic.com/', 'https://example.com/slides/learn-24.html', '../about.html', 'certificate.html', 'aic-select-1.html', 'learn.html#aic-select-1.html', 'learn-24.' + lang + '.html', 'javascript:void(0)', '',
       'learn-999.html', 'learn.html#learn-999.html', 'learn-24.html.bak']) assert.equal(after(lang, href), href);
-    assert.equal(after(lang, 'learn-24.html', true), 'learn-24.html', '语言菜单里的「中文」要能回到中文页');
+    assert.equal(after(lang, 'learn-24.html', { menu: true }), 'learn-24.html', '语言菜单里的「中文」要能回到中文页');
     assert.equal(after(lang, 'learn-24.html'), `learn-24.${lang}.html`);
     assert.equal(after(lang, ' learn-24.html '), `learn-24.${lang}.html`, '首尾有空格，浏览器照样能打开');
     assert.equal(after(lang, './zero-4.html?a=1#x'), `zero-4.${lang}.html?a=1#x`);
@@ -111,7 +119,8 @@ test('页内脚本后来画出来、改出来的链接，不用碰就换好，�
     assert.deepEqual([one.href, inBox.href], [own, own]);
     page.changed(late); assert.equal(late.href, own);
     for (const a of [one, inBox, late]) { page.added(a); page.changed(a); assert.deepEqual([a.href, a.writes], [own, 1]); }
-    const menu = new Link('learn-9.html', true); page.added(menu); assert.equal(menu.href, 'learn-9.html');
+    const menu = new Link('learn-9.html', { menu: true }); page.added(menu); page.changed(menu); assert.equal(menu.href, 'learn-9.html');
+    for (const tag of ['link', 'base', 'area', 'use']) { const other = new Link('learn-9.html', { tag }); page.added(other); page.changed(other); assert.deepEqual([other.href, other.writes], ['learn-9.html', 0], `<${tag}> 不是课程链接，不该动`); }
   }
 });
 

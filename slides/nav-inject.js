@@ -1205,9 +1205,9 @@ function WA_normFile(f) {
   }
 
   fixIn(document);
-  // 页内脚本后来画出来、改出来的链接，一出来就换
+  // 页内脚本后来画出来、改出来的链接，一出来就换；fixIn 只认 <a>，改了地址的别的标签不动
   new MutationObserver(function (list) {
-    list.forEach(r => r.type === 'attributes' ? fix(r.target) : r.addedNodes.forEach(fixIn));
+    list.forEach(r => (r.type === 'attributes' ? [r.target] : r.addedNodes).forEach(fixIn));
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
 })();
 
