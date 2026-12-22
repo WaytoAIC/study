@@ -227,6 +227,8 @@
     var st = document.createElement('style');
     st.textContent =
       '.aic-rel{max-width:var(--content-w,880px);margin:8px auto 40px;padding:0 28px;}' +
+      /* 竖屏时 nav-inject 把 body 高度写死，body 底部给翻页条和备案号留的空就不起作用了；这里补上和宽屏一样的 150px，不然最后的链接被盖住点不到 */
+      '@media (orientation:portrait) and (max-width:1024px){.aic-rel{padding-bottom:150px;}}' +
       '.aic-rel-card{background:var(--card,#fff);border:1.5px solid var(--border,rgba(0,0,0,.07));border-radius:14px;padding:20px 24px;}' +
       '.aic-rel-h{font-size:13px;font-weight:800;letter-spacing:1px;color:var(--sub,#6b7280);margin-bottom:12px;}' +
       '.aic-rel-g{margin:12px 0 0;}' +
@@ -249,7 +251,8 @@
     html += '</div>';
     box.innerHTML = html;
 
-    var main = document.querySelector('main.lesson') || document.body;
+    /* 本站的页正文是 main.lesson，原课多半是 article.lesson；都要认，不然会插到 body 外面，窄屏上压住正文 */
+    var main = document.querySelector('main.lesson, article.lesson') || document.body.lastElementChild;
     main.parentNode.insertBefore(box, main.nextSibling);
   }
 

@@ -2,11 +2,12 @@
 /**
  * build-sitemap.mjs —— 从课程数据生成根目录 sitemap.xml 与 llms.txt（docs/13 §2.2）
  *
- * 数据源：slides/course-data.js（含 .en/.ko），用 vm 执行拿 window.COURSE。
+ * 数据源：slides/course-data.js（含 .en/.ko），用 vm 执行拿 window.COURSE；再跑 course-priority.js 补上档位。
  *   · 草稿篇章（draft:true）不进；页头带 noindex 的页不进；文件不存在的不进
  *   · 首页和每节课都是三语一组，互为 xhtml:link alternate，x-default 指中文
  *   · lastmod 取页头 JSON-LD 的 dateModified（没有就不写），保证同一份仓库跑几遍结果都一样
- * llms.txt：篇章 → 主题 → 课节链接清单，按「WaytoAIC 原创 / 原作·洛小山」两组署名。
+ * llms.txt：篇章 → 主题 → 课节链接清单，按「WaytoAIC 原创 / 原作·洛小山」两组署名；
+ *   必学/建议/选修：整章同一档标在篇章后，一章里有几档就标到主题，主题里还有几档就标到课节。
  * 最后带着跑 build-home.mjs：三语首页 HTML 里的课程地图也来自同一份课程数据，一起更新免得漏跑。
  * 用法：node scripts/build-sitemap.mjs（upstream-sync.sh 在 seo_heads.py 之后调用）
  */
@@ -25,7 +26,7 @@ const HREFLANG = { zh: 'zh-CN', en: 'en', ko: 'ko' };
 function loadParts(name) {
   const ctx = { window: {}, location: { search: '' }, localStorage: { getItem: () => null, setItem() {} } };
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(SLIDES, name), 'utf8'), ctx);
+  for (const f of [name, 'course-priority.js']) vm.runInContext(fs.readFileSync(path.join(SLIDES, f), 'utf8'), ctx);
   return ctx.window.COURSE.parts.filter((p) => !p.draft);
 }
 
@@ -91,17 +92,20 @@ fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), out.join('\n'));
 
 // ── llms.txt（中文目录为准，注明三语后缀）──
 const ours = (part) => part.track === 'aic';
+const TIER = { must: '（必学）', should: '（建议）', opt: '（选修）' };
+const mixed = (box, items) => items.some((x) => x.priority !== box.priority);
 const section = (list) => list.flatMap((part) => [
-  `### ${part.num ? part.num + ' · ' : ''}${part.title}`, '',
+  `### ${part.num ? part.num + ' · ' : ''}${part.title}${mixed(part, part.topics) ? '' : TIER[part.priority]}`, '',
   ...(part.desc ? [part.desc.replace(/\s+/g, ' '), ''] : []),
   ...(part.topics || []).flatMap((t) => {
     const ls = (t.lessons || []).filter((l) => l && l.file && pages.has(l.file) && pages.get(l.file).zh);
     if (!ls.length) return [];
     const line = (l) => {
       const d = (l.desc || metaDesc(l.file) || '').replace(/\s+/g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-      return `- [${l.title}](${SITE}/slides/${l.file})${d ? ': ' + d : ''}`;
+      return `- [${l.title}](${SITE}/slides/${l.file})${mixed(t, t.lessons) ? TIER[l.priority] : ''}${d ? ': ' + d : ''}`;
     };
-    return [`#### ${t.title}`, '', ...ls.map(line), ''];
+    const tag = mixed(part, part.topics) && !mixed(t, t.lessons) ? TIER[t.priority] : '';
+    return [`#### ${t.title}${tag}`, '', ...ls.map(line), ''];
   }),
 ]);
 const llms = [
@@ -110,6 +114,8 @@ const llms = [
   '> 免费的 AI 学习站（study.waytoaic.com）：从大模型原理、提示词与上下文工程到 AI Agent，外加 AI×跨境电商实战篇章。每节课是一个独立 HTML 页；原课的英文版与韩文版把后缀换成 `.en.html` / `.ko.html`，AI×跨境电商实战目前只有中文。',
   '',
   '原课内容来自开源项目 [itshen/learn-ai](https://github.com/itshen/learn-ai)（作者洛小山，AGPL-3.0），本站在其基础上二次开发并保持免费；站点源码 https://github.com/WaytoAIC/study 。引用原课内容请保留原作者署名，不得用于付费课程或付费社群。',
+  '',
+  '课程分必学、建议、选修三档，标在篇章或主题名后面。时间不多就先学必学的，其余按需要挑。',
   '',
   '## WaytoAIC 原创（AI×跨境电商实战）',
   '',
@@ -120,6 +126,23 @@ const llms = [
 ];
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llms.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n');
 
+// ── 三个阅读页的静态目录：目录平时由页面脚本画，不跑 JS 的人和 Agent 只看得到这一份（D28）──
+const LABEL = { zh: { must: '必学', should: '建议', opt: '选修' }, en: { must: 'Core', should: 'Suggested', opt: 'Optional' }, ko: { must: '필수', should: '추천', opt: '선택' } };
+const HOWTO = {
+  zh: '课程分必学、建议、选修三档，标在篇章、主题或课名后面。时间不多就先学必学的，其余按需要挑。',
+  en: 'Lessons are marked Core, Suggested or Optional after the part, topic or lesson name. Short on time? Take the Core ones first and pick the rest as you need them.',
+  ko: '강의는 필수, 추천, 선택으로 나뉘며 파트나 주제, 강의 이름 뒤에 표시됩니다. 시간이 부족하면 필수부터 보고 나머지는 필요할 때 고르세요.',
+};
+for (const lang of Object.keys(LANGS)) {
+  const tag = (x) => ` [${LABEL[lang][x.priority]}]`;
+  const html = parts[lang].map((p) => `<h3>${p.num} · ${p.title}${mixed(p, p.topics) ? '' : tag(p)}</h3>` + p.topics.map((t) => {
+    const items = t.lessons.map((l) => `<li><a href="${localized(l.file, lang)}">${l.title}</a>${mixed(t, t.lessons) ? tag(l) : ''}</li>`);
+    return `<h4>${t.title}${mixed(p, p.topics) && !mixed(t, t.lessons) ? tag(t) : ''}</h4><ul>${items.join('')}</ul>`;
+  }).join('')).join('\n');
+  const file = path.join(SLIDES, localized('learn.html', lang));
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/(id="navTree">)[^]*?(<\/nav>)/, (_, open, close) => `${open}<noscript>\n<p>${HOWTO[lang]}</p>\n${html}\n</noscript>${close}`));
+}
+
 const homes = buildHome();
 
-console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 已更新，首页${homes.length ? '改动 ' + homes.join(' ') : '无改动'}`);
+console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 和三个阅读页的静态目录已更新，首页${homes.length ? '改动 ' + homes.join(' ') : '无改动'}`);

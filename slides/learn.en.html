@@ -163,7 +163,7 @@ body{
 }
 
 /* The two ways the top bar gives way when short on room, applied by fitTopbar() */
-.topbar.tb-prog-sm .prog-bar{width:110px;}
+.topbar.tb-prog-sm .prog-bar{width:76px;}
 .topbar.tb-prog-off .prog-wrap{display:none;}
 .cert-link{
   display:none;
@@ -360,7 +360,33 @@ body.sb-resizing iframe{pointer-events:none;}
 .part-bar{width:3px;height:28px;border-radius:2px;flex-shrink:0;}
 .part-info{flex:1;min-width:0;}
 .part-num{font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;line-height:1.3;}
-.part-name{font-size:13px;font-weight:800;color:var(--text-m);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* 篇章名、主题名放不下就折行：右边加了小标，再截成省略号，手机上就看不到全名 */
+.part-name{font-size:13px;font-weight:800;color:var(--text-m);line-height:1.4;overflow-wrap:anywhere;text-wrap:balance;}
+
+/* ── 必学 / 建议 / 选修小标，和「只看必学」开关 ── */
+.pr-tag{
+  display:inline-block;flex-shrink:0;
+  font-size:10px;font-weight:700;line-height:16px;letter-spacing:0;text-transform:none;
+  padding:0 6px;border-radius:6px;
+}
+.part-num .pr-tag{margin-left:6px;}
+.pr-tag.pr-must{background:#dbeafe;color:#1d4ed8;}
+.pr-tag.pr-should{box-shadow:inset 0 0 0 1px #93c5fd;color:#1d4ed8;}
+.pr-tag.pr-opt{background:var(--tcount-bg);color:var(--text-sub);}
+[data-theme="dark"] .pr-tag.pr-must{background:rgba(79,123,255,0.26);color:#bcd0ff;}
+[data-theme="dark"] .pr-tag.pr-should{box-shadow:inset 0 0 0 1px rgba(147,197,253,0.45);color:#bcd0ff;}
+/* 篇章头点一下收起 / 展开 */
+.part-divider{cursor:pointer;}
+.part-divider:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:9px;}
+.part-divider.part-shut .caret{transform:rotate(-90deg);}
+.topic-block.part-shut{display:none;}
+.pr-toggle{
+  display:flex;align-items:center;gap:7px;flex-shrink:0;
+  padding:2px 14px 6px;font-size:12px;font-weight:600;color:var(--text-sub);
+  cursor:pointer;user-select:none;
+}
+.pr-toggle input{width:14px;height:14px;margin:0;accent-color:var(--accent);cursor:pointer;}
+[data-theme="dark"] .pr-toggle input{color-scheme:dark;}
 
 .topic-block{margin:1px 0;}
 .topic-head{
@@ -376,7 +402,7 @@ body.sb-resizing iframe{pointer-events:none;}
   transition:transform .2s;
 }
 .topic-block.collapsed .caret{transform:rotate(-90deg);}
-.ttitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ttitle{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance;}
 .tcount{
   font-size:11px;font-weight:600;color:var(--tcount-fg);
   background:var(--tcount-bg);padding:2px 7px;border-radius:10px;flex-shrink:0;
@@ -655,6 +681,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   body.nav-open .sidebar{transform:translateX(0);}
   body.nav-open .scrim{display:block;}
   .search-wrap{height:48px;min-height:48px;}
+  .pr-toggle{min-height:32px;}
   .lesson-foot{padding:10px 14px;}
 }
 @media(max-width:480px){
@@ -699,6 +726,14 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 </style>
 <style>.pv-badge{font-size:12px;color:var(--sub,#9ca3af);white-space:nowrap;margin:0 8px;}@media(max-width:960px){.pv-badge{display:none;}}</style>
 <script>/* WaytoAIC 两站共享脚本（身份/埋点/CTA），主站托管，加载失败静默；同 slides/nav-inject.js 末段 */(function(){try{if(window.WA)return;var d=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);var o=d?localStorage.getItem('wa_ui_src'):null;var s=document.createElement('script');s.src=o||'https://www.waytoaic.com/ui/v1/waytoaic-ui.js?v=20261105';s.async=true;document.head.appendChild(s)}catch(e){}})();</script>
+<!-- 关掉脚本时抽屉打不开：目录直接铺在正文位置，靠脚本的控件收起来（目录由 scripts/build-sitemap.mjs 写进 navTree） -->
+<noscript><style>
+body{overflow:auto;}
+.layout{display:block;height:auto;}
+.sidebar{position:static;transform:none;width:auto;height:auto;box-shadow:none;}
+.nav-tree{overflow:visible;max-width:760px;margin:0 auto;padding:20px;line-height:1.8;}
+.content,.sidebar-resizer,.menu-btn,.search-wrap,.pr-toggle{display:none;}
+</style></noscript>
 </head>
 <body>
 
@@ -759,7 +794,31 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       <input type="text" id="searchInput" placeholder="Search lessons…" autocomplete="off">
       <button class="search-clear" id="searchClear" type="button" aria-label="Clear search" title="Clear search">×</button>
     </div>
-    <nav class="nav-tree" id="navTree"></nav>
+    <label class="pr-toggle"><input type="checkbox" id="mustOnly" autocomplete="off">Core only</label>
+    <nav class="nav-tree" id="navTree"><noscript>
+<p>Lessons are marked Core, Suggested or Optional after the part, topic or lesson name. Short on time? Take the Core ones first and pick the rest as you need them.</p>
+<h3>Start Here · Before You Begin [Core]</h3><h4>Orientation</h4><ul><li><a href="roadmap.en.html">First, pick a path that fits you</a></li><li><a href="0-intro.en.html">Where Are We? The Dunning-Kruger Effect</a></li><li><a href="0-how.en.html">How to Actually Learn</a></li><li><a href="0-why.en.html">Why Spend Time on Fundamentals</a></li></ul>
+<h3>Part 0 · For Those Meeting AI for the First Time</h3><h4>What Exactly Is AI [Core]</h4><ul><li><a href="zero-0.en.html">The Amazing Things AI Can Do</a></li><li><a href="zero-1.en.html">It Plays "Finish the Sentence"</a></li><li><a href="zero-2.en.html">It Is Not a Search Engine</a></li><li><a href="zero-3.en.html">It Bluffs with a Straight Face</a></li></ul><h4>How to Talk to It [Core]</h4><ul><li><a href="zero-4.en.html">Treat It Like a Colleague Who Doesn't Know You</a></li><li><a href="zero-5.en.html">The Magic Opener: "Ask Me a Few Questions First"</a></li></ul><h4>Using It Well [Suggested]</h4><ul><li><a href="zero-q-prompt.en.html">How Do You Actually Write a Good Prompt?</a></li><li><a href="zero-q-prompt-engineering.en.html">What's the Point of Prompt Engineering?</a></li><li><a href="zero-q-model-agent-app.en.html">Models, Agents, Apps — How Do They Relate?</a></li><li><a href="zero-q-agent.en.html">What Makes Agents So Powerful?</a></li><li><a href="zero-q-skill.en.html">What Is This "Skill" Everyone's Talking About?</a></li><li><a href="zero-q-vibe-coding.en.html">What Is Vibe Coding? Can You Build Software Without Writing Code?</a></li><li><a href="zero-q-china-models.en.html">What Chinese AI Models Are Out There? How to Choose?</a></li><li><a href="zero-q-companies.en.html">Which Other AI Companies Matter?</a></li></ul><h4>Concept Primer [Suggested]</h4><ul><li><a href="zero-q-token.en.html">What Is a Token? Why Does AI Charge by It?</a></li><li><a href="zero-q-context-window.en.html">Why Does It "Forget" After a Long Chat?</a></li><li><a href="zero-q-reasoning.en.html">What Are "Reasoning Models" and "Deep Thinking"?</a></li><li><a href="zero-q-parameters.en.html">Does More Parameters Mean Smarter?</a></li><li><a href="zero-q-multimodal.en.html">Why Can't Some AIs See Pictures?</a></li><li><a href="zero-q-finetune-vs-rag.en.html">What Is Fine-Tuning? How Is It Different from "Feeding It Docs"?</a></li><li><a href="zero-q-knowledge-base.en.html">What Is This "Knowledge Base" Every Company Is Building?</a></li><li><a href="zero-q-acronyms.en.html">GPT, LLM, AIGC… How Do You Tell These Acronyms Apart?</a></li><li><a href="zero-q-nvidia-gpu.en.html">Why Is NVIDIA Worth So Much?</a></li></ul><h4>Debunking the Hype [Suggested]</h4><ul><li><a href="zero-q-train-or-prompt.en.html">"I Trained a Model" — What Did They Actually Train?</a></li><li><a href="zero-q-jargon-translator.en.html">AI Jargon Translator</a></li><li><a href="zero-q-opensource-free.en.html">Does an “Open-Source Model” Mean It's Free?</a></li><li><a href="zero-q-benchmark.en.html">Why Does the "#1 on the Leaderboard" Model Feel Worse in Real Use?</a></li><li><a href="zero-q-ai-learning.en.html">The More We Chat, the Better It Knows Me — Is It Learning?</a></li><li><a href="zero-q-ai-detector.en.html">When an AI Detector Says "This Was Written by AI," Can You Trust It?</a></li><li><a href="zero-q-prompt-course.en.html">Are "Secret Prompt Playbooks" Worth Buying?</a></li><li><a href="zero-q-randomness.en.html">Why Is the Answer Different Every Time?</a></li><li><a href="zero-q-ai-customer-service.en.html">Why Is AI Customer Service So Dumb?</a></li><li><a href="zero-q-siri-vs-chatgpt.en.html">Are Siri and ChatGPT the Same Thing?</a></li></ul><h4>Spending & Safety [Suggested]</h4><ul><li><a href="zero-q-free-vs-paid.en.html">Is Free AI Enough? When Is Paying Worth It?</a></li><li><a href="zero-q-api-vs-membership.en.html">What Is an API? How Is It Different from a Membership?</a></li><li><a href="zero-q-image-cost.en.html">Why Does One Image Cost Dozens of Times More?</a></li><li><a href="zero-q-video-cost.en.html">Why Is AI Video Billed by the Second?</a></li><li><a href="zero-q-relay.en.html">What Is an API Relay Reseller?</a></li><li><a href="zero-q-reverse-proxy.en.html">What Are "Carpool" and "Shared" Accounts?</a></li><li><a href="zero-q-privacy.en.html">Will My Chat History Be Used for Training?</a></li></ul><h4>What You Can Safely Hand Over [Core]</h4><ul><li><a href="zero-6.en.html">Trust It, or Verify?</a></li><li><a href="zero-final.en.html">Your Next Step</a></li></ul>
+<h3>Part 1 · How LLMs Came to Be [Suggested]</h3><h4>Core Principles</h4><ul><li><a href="training-data.en.html">AI's Food: Training Data</a></li><li><a href="train-vs-infer.en.html">Training vs Inference: Two Different Processes</a></li><li><a href="1-2-vocab.en.html">Vocabulary & Training</a></li><li><a href="1-2-base.en.html">Base Model: A Token-Predicting Machine</a></li><li><a href="1-2-gpt.en.html">The GPT Breakthrough: PreTraining Changes Everything</a></li></ul><h4>From Completion to Chat</h4><ul><li><a href="1-2-api.en.html">The chat/completions Mystery</a></li><li><a href="1-2-fake-chat.en.html">Faking a Chat History</a></li><li><a href="1-2-sft.en.html">Chat Template + SFT</a></li><li><a href="1-2-prompt-power.en.html">The Context Window Is Key</a></li></ul><h4>Hallucinations & Four Mitigations</h4><ul><li><a href="1-2-hallucination.en.html">LLM Hallucination Demo</a></li><li><a href="1-2-mitigation-prompt.en.html">Mitigation 1: Prompt Engineering</a></li><li><a href="1-2-mitigation-rag.en.html">Mitigation 2: RAG — Retrieval-Augmented Generation</a></li><li><a href="rag-advanced.en.html">The Cost & Optimization of RAG</a></li><li><a href="1-2-mitigation-temp.en.html">Mitigation 3: Temperature & Top-P</a></li><li><a href="1-2-mitigation-eval.en.html">Mitigation 4: Evaluation + Human Review</a></li></ul><h4>Part Recap</h4><ul><li><a href="summary-1.en.html">Recap (Part A) · What LLMs Are + Hallucinations</a></li><li><a href="summary-1b.en.html">Recap (Part B) · Mitigation Strategies + Decision Framework</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="build-1.en.html">Lock That One Job Down</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-1.en.html">LLM Fundamentals · 30 Tough Questions</a></li></ul>
+<h3>Part 2 · AI Harness</h3><h4>Context Engineering [Core]</h4><ul><li><a href="5-1.en.html">Context Window: AI's Working Memory</a></li><li><a href="5-2.en.html">Context Overflow: Three Handling Strategies</a></li></ul><h4>Prompt Engineering [Core]</h4><ul><li><a href="6-0a.en.html">Why LLMs Chose Markdown</a></li><li><a href="6-0b.en.html">Markdown Syntax & Rendering Pipeline</a></li><li><a href="6-1.en.html">You Say It, AI Becomes It</a></li><li><a href="6-2.en.html">Advanced Prompt Techniques</a></li><li><a href="6-3.en.html">Output Format Trade-offs</a></li><li><a href="6-4.en.html">Streaming Output & Format Pairing</a></li></ul><h4>Prompt Security [Optional]</h4><ul><li><a href="prompt-attack.en.html">Prompt Injection: Why Attacks Work</a></li><li><a href="prompt-attack-cases.en.html">Prompt Injection: 12 Attack Cases</a></li><li><a href="prompt-defense.en.html">Prompt Defense: Three-Layer Interception</a></li><li><a href="ai-safety-redlines.en.html">AI Safety Red Lines: Four Boundaries</a></li><li><a href="ai-safety-governance.en.html">Risk Classification & Accountability</a></li></ul><h4>Agent Engineering [Optional]</h4><ul><li><a href="7-1.en.html">Agent: AI That Gets Things Done</a></li><li><a href="7-2.en.html">The Secret of Tool Calling</a></li><li><a href="7-2a.en.html">5 Messages Behind One Conversation</a></li><li><a href="7-2b.en.html">The Art of Tool Descriptions</a></li><li><a href="7-2c.en.html">Multi-Tool Orchestration: Parallel vs Serial</a></li><li><a href="7-2d.en.html">MCP Protocol: The USB Port for Tools</a></li><li><a href="7-3.en.html">ReAct in Practice: Weather Query Full Chain</a></li><li><a href="7-3a.en.html">Short-Term Memory = Context Window</a></li><li><a href="7-3b.en.html">Context Compression: Four Defense Lines</a></li><li><a href="7-3c.en.html">Long-Term Memory: Vector Retrieval</a></li><li><a href="vector-db-1.en.html">From Embeddings to Milvus</a></li><li><a href="vector-db-2.en.html">The Milvus Mental Model</a></li><li><a href="vector-db-3.en.html">Hands-on Milvus</a></li><li><a href="vector-db-4.en.html">From Retrieval to RAG</a></li><li><a href="7-4a.en.html">ReAct Loop: Think → Act → Observe</a></li><li><a href="7-4b.en.html">5 Patterns of Agent Deadlock</a></li><li><a href="7-4c.en.html">Permissions & Security</a></li><li><a href="7-5.en.html">Skill: Helping Agents Avoid Detours</a></li><li><a href="7-5a.en.html">The Essence of Skill</a></li><li><a href="7-5b.en.html">Dissecting a Real Skill</a></li><li><a href="7-4.en.html">Scaffolding: From Prototype to Product</a></li><li><a href="7-6a.en.html">5 Engineering Guardrails</a></li><li><a href="7-6b.en.html">Multi-Agent Collaboration</a></li><li><a href="7-6c.en.html">Observability</a></li><li><a href="7-summary.en.html">Agent Engineering Overview</a></li></ul><h4>Cost Optimization & Model Selection [Optional]</h4><ul><li><a href="8-1.en.html">Why Multi-Turn Conversations Get More Expensive</a></li><li><a href="8-2.en.html">KV Cache: Trading Space for Time (and Money)</a></li><li><a href="8-2b.en.html">Explicit Caching: A Practical Comparison</a></li><li><a href="8-3.en.html">Dynamic Timestamps: The Most Expensive System Prompt</a></li><li><a href="8-4.en.html">Comprehensive Cost Optimization: A System-Level Approach</a></li><li><a href="8-5.en.html">Image Tokens: Pixels Cost Money Too</a></li><li><a href="8-5b.en.html">Match Resolution to Task</a></li><li><a href="8-6.en.html">Syntax-Layer Optimization: Prompts Written for Machines</a></li><li><a href="8-7.en.html">Semantic-Layer Optimization: Don't Treat Context as a Dumpster</a></li><li><a href="8-8.en.html">Output Layer + Advanced KV Cache</a></li><li><a href="cost-eval.en.html">Model Selection: Capability vs Cost</a></li><li><a href="engineering-philosophy.en.html">Simplicity First: Stick to First Principles</a></li></ul><h4>Practical Tips [Core]</h4><ul><li><a href="ai-tips-boundary.en.html">Human-AI Knowledge Boundary: A Four-Quadrant Strategy</a></li><li><a href="ai-tips-context.en.html">Good Questions vs Bad Questions</a></li><li><a href="ai-tips-verify.en.html">Can You Trust What AI Says? Spotting Hallucinations</a></li><li><a href="ai-tips-iterate.en.html">The Art of Iteration: Knowing When to Stop</a></li><li><a href="ai-tips-scenarios.en.html">Scenario Cheat Sheet: When to Trust AI</a></li></ul><h4>Course Wrap-Up [Optional]</h4><ul><li><a href="summary-2.en.html">Recap (Part A) · Prompt Engineering + Agent</a></li><li><a href="summary-2b.en.html">Recap (Part B) · Cost Optimization + PM Perspective</a></li><li><a href="summary-final.en.html">Course Summary · A PM's First AI Lesson</a></li><li><a href="summary-final-1.en.html">Summary (Part A) · Fundamentals + Harness</a></li><li><a href="summary-final-2.en.html">Summary (Part B) · Practice + Cost</a></li></ul><h4>What You Can Do Now [Optional]</h4><ul><li><a href="build-2.en.html">Make Five Runs in a Row All Usable</a></li></ul><h4>They Will Quiz You [Optional]</h4><ul><li><a href="interview-2.en.html">AI Harness · 30 Tough Questions</a></li></ul>
+<h3>Part 3 · Practice · From Demo to Product [Optional]</h3><h4>Opening</h4><ul><li><a href="9-0.en.html">Where This Chapter Comes From: Building Alice</a></li></ul><h4>AI Image Generation</h4><ul><li><a href="9-1.en.html">Text-to-Image vs Image-to-Image: Two Different Things</a></li><li><a href="9-2.en.html">Using AI to Write Prompts for AI</a></li><li><a href="9-3.en.html">Character Consistency: The Hardest Product Problem</a></li><li><a href="9-4.en.html">Models Go Down — Then What?</a></li><li><a href="9-5.en.html">Image Generation Productization Checklist</a></li></ul><h4>Agent Loop</h4><ul><li><a href="9-6.en.html">Textbook 3 Steps vs Real-World N Steps</a></li><li><a href="9-7.en.html">Why Agents Get Stuck</a></li><li><a href="9-8.en.html">Fool-Proofing: Making Loops Stop Themselves</a></li><li><a href="9-9.en.html">Streaming UX: Don't Leave Users Waiting</a></li><li><a href="9-10.en.html">The Real Cost Behind One Message</a></li></ul><h4>Context Management</h4><ul><li><a href="9-11.en.html">Longer = More Expensive + Less Smart</a></li><li><a href="9-12.en.html">Compression Is an Art of Trade-offs</a></li><li><a href="9-13.en.html">Can You Delete What Users Said?</a></li><li><a href="9-14.en.html">Local Compression vs LLM Compression</a></li></ul><h4>Long-Term Memory</h4><ul><li><a href="9-15.en.html">Context ≠ Memory</a></li><li><a href="9-16.en.html">What's Worth Remembering</a></li><li><a href="9-17.en.html">Memory Conflicts: What If Users Change Their Mind?</a></li><li><a href="9-18.en.html">The Cost of Memory Injection</a></li></ul><h4>Prompt Harness</h4><ul><li><a href="9-19.en.html">System Prompt Isn't a Blob of Text</a></li><li><a href="9-20.en.html">Don't Show AI What It Doesn't Need</a></li><li><a href="9-21.en.html">Skill: Operationalizable Prompt Modules</a></li><li><a href="9-22.en.html">The Subtle Relationship Between Prompts and Caching</a></li></ul><h4>Multi-Agent</h4><ul><li><a href="9-23.en.html">When Do You Need Multiple Agents?</a></li><li><a href="9-24.en.html">The Price of Concurrency: What Can Run Simultaneously?</a></li><li><a href="9-25.en.html">Brainstorming: Making Multiple AIs Debate</a></li><li><a href="9-26.en.html">Scheduled Tasks: A Cost Trap</a></li></ul><h4>Permissions & Security</h4><ul><li><a href="9-27.en.html">How Much Freedom Should AI Have?</a></li><li><a href="9-28.en.html">Too Many Popups Annoy Users, None Is Unsafe</a></li><li><a href="9-29.en.html">Do You Know What the Agent Did?</a></li></ul><h4>MCP in Practice</h4><ul><li><a href="9-30.en.html">MCP Isn't Just "Calling Tools"</a></li><li><a href="9-31.en.html">Lazy Connections: Don't Connect If Not Needed</a></li><li><a href="9-32.en.html">AI Adds Its Own Tools</a></li></ul><h4>Practice Wrap-Up</h4><ul><li><a href="9-summary.en.html">Practice Overview</a></li><li><a href="9-final.en.html">Chat Wrapper vs Real Agent Product</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="build-3.en.html">Wire Up the First Real Tool</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-3.en.html">Practice · From Demo to Product · 30 Tough Questions</a></li></ul>
+<h3>Part 4 · Advanced · AI Engineering Design Patterns [Optional]</h3><h4>Agent Design Patterns</h4><ul><li><a href="10-1.en.html">Workflow vs Agent: Know What You Want First</a></li><li><a href="10-2.en.html">Five Workflow Patterns</a></li><li><a href="10-3.en.html">From Prompt Engineering to Context Engineering</a></li><li><a href="10-4.en.html">Three Context Tactics</a></li></ul><h4>The Art of Tool Design</h4><ul><li><a href="10-5.en.html">ACI: Agent-Computer Interface</a></li><li><a href="vector-db-5.en.html">Milvus as an Agent Knowledge Tool</a></li><li><a href="10-6.en.html">Think Tool: Making AI Think Before Acting</a></li><li><a href="10-7.en.html">Using Agents to Optimize Agent Tools</a></li></ul><h4>Agent Evaluation</h4><ul><li><a href="10-8.en.html">Why Evaluation Matters More Than Training</a></li><li><a href="10-9.en.html">Three Graders: Code, Model, Human</a></li><li><a href="10-10.en.html">Eval Pitfalls: Noise, Cheating & Regression</a></li></ul><h4>Long-Running Agents</h4><ul><li><a href="10-11.en.html">Why Agents Can't Handle Long Tasks</a></li><li><a href="10-12.en.html">Initializer + Coding Agent</a></li><li><a href="10-13.en.html">Managed Agent: Brain-Hand Separation</a></li><li><a href="10-14.en.html">Session ≠ Context Window</a></li></ul><h4>Security & Containerization</h4><ul><li><a href="10-15.en.html">Three Risk Categories: Abuse, Misbehavior, External Attack</a></li><li><a href="10-16.en.html">Sandbox & Credential Isolation</a></li></ul><h4>Advanced Wrap-Up</h4><ul><li><a href="10-17.en.html">Contextual Retrieval: Better RAG</a></li><li><a href="10-summary.en.html">Advanced Overview</a></li><li><a href="10-final.en.html">Do the Simplest Thing That Works</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="build-4.en.html">Build Your First Eval Set</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-4.en.html">AI Engineering Design Patterns · 30 Tough Questions</a></li></ul>
+<h3>Part 5 · Harness & Self-Improvement [Optional]</h3><h4>Harness Overview</h4><ul><li><a href="11-1.en.html">From Scaffolding to Self-Improving Systems</a></li><li><a href="11-2.en.html">Three Harness Design Patterns</a></li></ul><h4>Harness Optimization</h4><ul><li><a href="11-3.en.html">Context Engineering: From Manual to Auto-Evolution</a></li><li><a href="11-4.en.html">Workflow Design: From Manual to Auto-Search</a></li></ul><h4>Self-Improvement & Evolution</h4><ul><li><a href="11-5.en.html">Letting Harness Improve Itself</a></li><li><a href="11-6.en.html">Evolutionary Search: Survival of the Fittest Harness</a></li></ul><h4>Future & Reflections</h4><ul><li><a href="11-7.en.html">Future Challenges: Seven Barriers to Self-Improvement</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="build-5.en.html">Three Endurance Rules</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-5.en.html">Harness & Self-Improvement · 30 Tough Questions</a></li></ul>
+<h3>Part 7 · Vibe Coding Methodology [Suggested]</h3><h4>Philosophy & Intro</h4><ul><li><a href="vibe-1.en.html">Why AI Needs Rules</a></li></ul><h4>Flow Control</h4><ul><li><a href="vibe-2.en.html">Four Steps: Restate, PRD, Confirm, Code</a></li><li><a href="vibe-3.en.html">PlayGround: A Fitting Room for Components</a></li></ul><h4>Quality Baselines</h4><ul><li><a href="vibe-3b.en.html">Style Convergence: Don't Ship Eight CSS Kits for One Button</a></li><li><a href="vibe-4.en.html">Three Comment Elements & Code Protection</a></li><li><a href="vibe-5.en.html">Debug Iron Rule: Log First, Fix Later</a></li><li><a href="vibe-6.en.html">No Installment Delivery Accepted</a></li></ul><h4>Documentation & Persistence</h4><ul><li><a href="vibe-7.en.html">Three Documents & Methodology Persistence</a></li></ul><h4>Environment & Safety</h4><ul><li><a href="vibe-8.en.html">Write Environment Facts into Rules</a></li><li><a href="vibe-9.en.html">Three Gates for Destructive Operations</a></li></ul><h4>Communication & Writing</h4><ul><li><a href="vibe-10.en.html">Long-Chat Anchoring & Writing Standards</a></li></ul><h4>Topic Wrap-Up</h4><ul><li><a href="vibe-final.en.html">The Value of Rules: Each Solves a Real Problem</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="build-6.en.html">Distill Your Own Collaboration Spec</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-7.en.html">Vibe Coding Methodology · 30 Tough Questions</a></li></ul>
+<h3>Special Topic · Taste Engineering: Getting AI to Make Things with Taste [Optional]</h3><h4>Taste Is the New Bottleneck</h4><ul><li><a href="taste-1.en.html">Execution Is Free. Judgment Just Got Expensive</a></li><li><a href="taste-2.en.html">Where the AI Look Comes From</a></li></ul><h4>Four Handles for Recognizing Beauty</h4><ul><li><a href="taste-3.en.html">Hierarchy: One Hero per Screen</a></li><li><a href="taste-4.en.html">Whitespace & Alignment: Most Ugliness Is Spacing</a></li><li><a href="taste-5.en.html">Restraint: Budget Your Colors and Type</a></li><li><a href="taste-6.en.html">Consistency: Where System Feel Comes From</a></li></ul><h4>Translate Taste for AI</h4><ul><li><a href="taste-7.en.html">A Hundred Concrete Ways to Say "Looks Good"</a></li><li><a href="taste-8.en.html">Generating UI: From Adjectives to a Spec</a></li><li><a href="taste-9.en.html">Generating Images: The Language of Composition, Light and Shadow, Color</a></li></ul><h4>Build Your Own Reference Library</h4><ul><li><a href="taste-10.en.html">What It Means to Really Look at Design</a></li><li><a href="taste-11.en.html">Feeding References to AI</a></li></ul><h4>Series Finale</h4><ul><li><a href="taste-final.en.html">Acceptance Checklist: Run Through This Before You Sign Off</a></li></ul>
+<h3>Special Topic · Interaction Engineering: Getting AI to Make Usable Things [Optional]</h3><h4>Usability Is Also the Bottleneck</h4><ul><li><a href="ixd-1.en.html">It Runs. Now What?</a></li></ul><h4>Four Handles for Spotting Good Interaction</h4><ul><li><a href="ixd-2.en.html">The Three States: Loading, Empty, Error</a></li><li><a href="ixd-3.en.html">Error Prevention & Reversibility: So Users Aren't Afraid to Click</a></li><li><a href="ixd-4.en.html">Flow Restraint: Every Extra Step Drops Another Batch</a></li><li><a href="ixd-5.en.html">Conventions: Don't Let AI Invent New Interactions</a></li></ul><h4>Interface Details</h4><ul><li><a href="ixd-6.en.html">Did You Pick the Right Control: Radio, Checkbox, Toggle & Dropdown</a></li><li><a href="ixd-7.en.html">The UI Speaks: How Users Read Your Copy</a></li></ul><h4>Translating Interaction for AI</h4><ul><li><a href="ixd-8.en.html">Goal-Oriented: Describe Requirements by Goals, Not Feature Lists</a></li><li><a href="ixd-9.en.html">Put the State Machine and Boundaries in the Prompt</a></li></ul><h4>Series Finale</h4><ul><li><a href="ixd-final.en.html">Interaction Acceptance Checklist: The Second List Before Launch</a></li></ul>
+<h3>Special Topic · AI Product Psychology: Making Users Feel It Works Well [Optional]</h3><h4>Perceived Performance</h4><ul><li><a href="psy-1.en.html">Engineering metrics pass. Why do users still call it slow?</a></li></ul><h4>Waiting and Process Design</h4><ul><li><a href="psy-2.en.html">The Psychology of Waiting: It Was Never Really About Those 5 Seconds</a></li><li><a href="psy-3.en.html">Labor Illusion: Make AI Show Its Work</a></li><li><a href="psy-4.en.html">Peak-End Rule: Users Only Remember the Peak and the End</a></li></ul><h4>Trust and Defense</h4><ul><li><a href="psy-5.en.html">Trust Calibration: The Best Users Are Half-Skeptical</a></li><li><a href="psy-9.en.html">Algorithm Aversion: One Mistake and the AI Gets Permanently Blocked</a></li><li><a href="psy-6.en.html">Defensiveness: Users Aren’t Unable — They’re Afraid to Use It</a></li></ul><h4>Mental Models and Anthropomorphism</h4><ul><li><a href="psy-7.en.html">Mental Models: Users Brought the Wrong Manual</a></li><li><a href="psy-8.en.html">How Far to Anthropomorphize, and the Art of AI Apology</a></li></ul><h4>Long-term Use</h4><ul><li><a href="psy-10.en.html">Honeymoon Cliff: Hype Raises Expectation—Retention Pays It Back</a></li><li><a href="psy-11.en.html">AI Label Discount: Same Content, Mark It AI and It Drops in Value</a></li><li><a href="psy-12.en.html">Cognitive Offloading: Users Rely on You—and Fear Going Rusty</a></li><li><a href="psy-13.en.html">Emotional Attachment: After Users Fall in Love with Your Product</a></li></ul><h4>Paying and Pricing</h4><ul><li><a href="psy-14.en.html">The Psychology of Paying: Where It Hurts to Pay for a Probabilistic Good</a></li><li><a href="psy-15.en.html">The Psychology of Pricing: Anchors, Decoys, and Decent Price Discrimination</a></li></ul><h4>Feedback Design</h4><ul><li><a href="psy-16.en.html">The Psychology of Feedback: Why Users Don’t Thumbs-Down</a></li></ul><h4>Further Reading</h4><ul><li><a href="psy-books.en.html">Nine Books to Thicken This Chapter</a></li></ul><h4>Series Finale</h4><ul><li><a href="psy-final.en.html">Finale · Sixteen Effects on One Table, Plus Fourteen Pre-Launch Questions</a></li></ul><h4>How They Will Test You</h4><ul><li><a href="psy-interview.en.html">AI Product Psychology · 40 Soul-Searching Questions</a></li></ul>
+<h3>Special Topic · Token Cost Engineering: Cost Engineering for AI Apps [Optional]</h3><h4>Pricing Is Architecture</h4><ul><li><a href="cost-1.en.html">A Business That Bets Against Its Users</a></li><li><a href="cost-2.en.html">How Tokens Are Counted: BPE and the Hidden Token Tax</a></li><li><a href="cost-3.en.html">Price Sheet at a Glance and the Three Tiers</a></li></ul><h4>Three Tier-Jump Traps</h4><ul><li><a href="cost-4.en.html">GLM's Short-Output Game: the 200-Token Cliff</a></li><li><a href="cost-5.en.html">Qwen's Tier Escape: the 32k Red Line</a></li><li><a href="cost-6.en.html">Image Tokens: Pixels Pay Tax Too</a></li></ul><h4>The Agent Bill</h4><ul><li><a href="cost-7.en.html">Input-Dominated: a 62:1 I/O Ratio</a></li><li><a href="cost-8.en.html">Four Agent Cost Traps and the Circuit Breaker</a></li></ul><h4>Four-Layer Hands-on Optimization</h4><ul><li><a href="cost-9.en.html">Syntax Layer: Prompts Are Written for Machines</a></li><li><a href="cost-10.en.html">Semantic Layer: Double Distillation</a></li><li><a href="cost-11.en.html">Architecture Layer: KV Cache Caveats</a></li><li><a href="cost-12.en.html">Output Layer: Keep the Model's Mouth Shut</a></li></ul><h4>Series Finale</h4><ul><li><a href="cost-final.en.html">Minimalism in the Age of Compute</a></li></ul>
+<h3>Programming Fundamentals · Data Structures: The Skeleton of the AI World [Optional]</h3><h4>Why It Still Matters in the AI Era</h4><ul><li><a href="ds-1.en.html">It's 2026 — Why Still Learn Data Structures?</a></li></ul><h4>Linear Structures: You Use Them Every Day</h4><ul><li><a href="ds-2.en.html">Arrays: Every Message You Chat Lies in One</a></li><li><a href="ds-3.en.html">Stacks: The Secret Behind Cmd+Z and Stack Overflow</a></li><li><a href="ds-4.en.html">Queues: An Agent's Work Gets Done in Line</a></li></ul><h4>Hashing & Caching: Space for Time</h4><ul><li><a href="ds-5.en.html">Hash Tables: Why Lookups Are Unreasonably Fast</a></li><li><a href="ds-6.en.html">Caches: The Invisible Discount on Your AI Bill</a></li></ul><h4>Trees & Graphs: AI's Home Turf</h4><ul><li><a href="ds-7.en.html">Trees: All a Coding Agent Sees</a></li><li><a href="ds-8.en.html">Graphs: From Knowledge Graphs to Multi-Agent Collaboration</a></li></ul><h4>Data Structures Inside the LLM</h4><ul><li><a href="ds-9.en.html">Vocabulary & Trie: How Tokenizers Cut Words</a></li><li><a href="ds-10.en.html">Vectors: RAG Retrieval Is Finding Nearest Neighbors</a></li></ul><h4>Part Summary</h4><ul><li><a href="ds-summary.en.html">Recap · Eight Structures, One Decision Table</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="ds-build.en.html">Check AI-Written Code Once Through</a></li></ul><h4>How They Will Test You</h4><ul><li><a href="ds-interview.en.html">Data Structures · 30 Tough Questions</a></li></ul>
+<h3>Programming Fundamentals · Algorithms: How AI Thinks [Optional]</h3><h4>Complexity: Is This Code Worth It?</h4><ul><li><a href="algo-1.en.html">Big-O: See at a Glance How Long Code Will Run</a></li><li><a href="algo-2.en.html">Why Longer Context Costs More: The O(n²) Bill</a></li></ul><h4>Search and Sorting</h4><ul><li><a href="algo-3.en.html">Binary Search: The Optimal Number-Guessing Game</a></li><li><a href="algo-4.en.html">Sorting: Bubble Sort vs Quicksort Race</a></li><li><a href="algo-5.en.html">Sorting's Real Face in AI: Rerank</a></li></ul><h4>Recursion and Divide-and-Conquer</h4><ul><li><a href="algo-6.en.html">Recursion: Break a Big Job into the Same Smaller Job</a></li><li><a href="algo-7.en.html">Divide and Conquer: The Algorithm Behind Context Compression</a></li></ul><h4>Search and Decision</h4><ul><li><a href="algo-8.en.html">BFS and DFS: How an Agent Finds Files in a Codebase</a></li><li><a href="algo-9.en.html">Greedy and Sampling: Two Personalities When AI Picks Words</a></li><li><a href="algo-10.en.html">Beam Search: Look a Few Steps Ahead Before Choosing</a></li></ul><h4>Learning Algorithms in the AI Era</h4><ul><li><a href="algo-11.en.html">AI Can Solve the Problems—Do You Still Need LeetCode?</a></li><li><a href="algo-12.en.html">The Right Way to Learn Algorithms with AI</a></li></ul><h4>Part Summary</h4><ul><li><a href="algo-summary.en.html">Summary · Five Algorithm Ideas at a Glance</a></li></ul><h4>What You Can Do Now</h4><ul><li><a href="algo-build.en.html">Run a Complexity Checkup on AI-Written Code</a></li></ul><h4>How They Will Test You</h4><ul><li><a href="algo-interview.en.html">Algorithms · 30 Must-Answer Questions</a></li></ul>
+<h3>Part 6 · Dissecting Grok Build: A Production Coding Agent in Rust [Optional]</h3><h4>System Map</h4><ul><li><a href="12-1.en.html">How 79 Workspace Members Form a Product</a></li><li><a href="12-2.en.html">Rust Technology Choice: Facts vs Inferences</a></li><li><a href="12-3.en.html">From the Real main() to the First Sampling</a></li></ul><h4>Agent Core Loop</h4><ul><li><a href="12-4.en.html">Session Actor: Threads, State & Cancellation</a></li><li><a href="12-5.en.html">Compaction: 85% Threshold & Optional Two-Pass</a></li><li><a href="12-6.en.html">PromptContext: Inspectable Rendering Input</a></li></ul><h4>Tool System</h4><ul><li><a href="12-7.en.html">Process-Level External Toolset Preset Registry</a></li><li><a href="12-8.en.html">ToolKind Provides Default Read-Only Semantics</a></li><li><a href="12-9.en.html">Implementation Families, Registry & Dynamic MCP</a></li><li><a href="12-10.en.html">Canonical Input Is a Stable Projection</a></li></ul><h4>Context & Memory</h4><ul><li><a href="12-11.en.html">Estimation, Percentages & Strict Thresholds</a></li><li><a href="12-12.en.html">From File Changes to Hybrid Ranking</a></li><li><a href="12-13.en.html">Dream: The Real Mechanism</a></li></ul><h4>Sub-Agent & Multi-Agent</h4><ul><li><a href="12-14.en.html">How AgentDefinition & Persona Merge</a></li><li><a href="12-15.en.html">Four Isolation Dimensions of Sub-Agents</a></li><li><a href="12-16.en.html">Multi-Agent Organization Patterns</a></li></ul><h4>Permissions, Sandbox & Security</h4><ul><li><a href="12-17.en.html">Five Sandbox Profiles</a></li><li><a href="12-18.en.html">From Tool Request to Restricted Execution</a></li><li><a href="12-19.en.html">Hooks: Only Explicit Deny Blocks</a></li></ul><h4>MCP & Ecosystem</h4><ul><li><a href="12-20.en.html">MCP Connection, Discovery & Recovery</a></li><li><a href="12-21.en.html">Plugin Marketplace: Discovery & Trust</a></li></ul><h4>Beyond the Source</h4><ul><li><a href="12-22.en.html">Grok Build vs Claude Code: Evidence-Based Comparison</a></li><li><a href="12-23.en.html">Grok Build Engineering Retrospective</a></li><li><a href="12-24.en.html">Coding Agent Design Workbench</a></li></ul><h4>They Will Quiz You</h4><ul><li><a href="interview-6.en.html">Dissecting Grok Build · 30 Tough Questions</a></li></ul>
+<h3>Special Topic · Dissecting DeepSeek Harness: An All-Plugins Agent Foundation [Optional]</h3><h4>System Map</h4><ul><li><a href="dsh-1.en.html">Everything Is a Plugin: Announcement vs Source</a></li><li><a href="dsh-6.en.html">Profile / Bundle / Patch: How Far Users Can Reshape the Product</a></li></ul><h4>Sessions & Loops</h4><ul><li><a href="dsh-2.en.html">Model-visible ⟺ logged: An Invariant That Crashes in Your Face</a></li><li><a href="dsh-3.en.html">followup / steer / inject: Dual-Queue Inbox</a></li><li><a href="dsh-7.en.html">What Happens After Esc: Cancel, Crash Recovery, and Re-entry</a></li><li><a href="dsh-8.en.html">Goal: Provenance Is Permission</a></li></ul><h4>Context Engineering</h4><ul><li><a href="dsh-4.en.html">Compaction Dual Paths & replaceGeneration</a></li><li><a href="dsh-9.en.html">Token Accounting: Replay for Decisions, Projection for Display</a></li><li><a href="dsh-10.en.html">Spill: When Tool Output Is Too Large</a></li><li><a href="dsh-11.en.html">Session Search & Cross-Session Citations</a></li></ul><h4>Tool System</h4><ul><li><a href="dsh-12.en.html">Tool Execution Pipeline: Three-Stage Cascade & Monotone Guard</a></li><li><a href="dsh-13.en.html">Tool Output Contract: Value Separated from Display</a></li><li><a href="dsh-14.en.html">File-Edit Engineering: Read Before Write</a></li><li><a href="dsh-17.en.html">DSH-Only Tool Surface: terminal / lsp / jobs</a></li></ul><h4>Approvals & Sandbox</h4><ul><li><a href="dsh-15.en.html">Approvals & Permissions: Two Knobs, One Dropdown</a></li><li><a href="dsh-16.en.html">Sandbox: From seatbelt to the Execution World</a></li></ul><h4>Code Mode</h4><ul><li><a href="dsh-5.en.html">Code Mode: One Program Beats Many Tool Rounds</a></li></ul><h4>Orchestration & Subagents</h4><ul><li><a href="dsh-18.en.html">Subagent Is a Seam: In-Process to Delegating Claude Code</a></li><li><a href="dsh-19.en.html">workflow / schedule / plan / todo: Orchestration Primitives</a></li><li><a href="dsh-20.en.html">Skill, Preset, and Self-Modification</a></li></ul><h4>Models & External Integration</h4><ul><li><a href="dsh-21.en.html">MCP & Extensions: Two Paths to External Tools</a></li><li><a href="dsh-22.en.html">LLM Adapter Layer: Single Attempt, Explicit Retry, Dual-Stream Persistence</a></li><li><a href="dsh-26.en.html">Testing a Nondeterministic System</a></li></ul><h4>Persistence & Infrastructure</h4><ul><li><a href="dsh-23.en.html">Persistence Governance: Versions, fork Boundaries, Refuse-to-Parse</a></li><li><a href="dsh-24.en.html">Credentials, Settings, Storage, and Telemetry</a></li><li><a href="dsh-25.en.html">Multi-Entry & Typert: One Kernel, Five Faces</a></li></ul><h4>Engineering Methodology</h4><ul><li><a href="dsh-27.en.html">Agent Notes & AGENTS.md: Discipline for Building AI with AI</a></li><li><a href="dsh-28.en.html">KV Cache Is an Interface</a></li></ul><h4>Beyond the Source</h4><ul><li><a href="dsh-29.en.html">Finale: Five Engineering Views — What Should We Copy?</a></li></ul>
+<h3>Special Topic · Open Source, Distillation, and Local Deployment [Optional]</h3><h4>What Open Source Actually Opens</h4><ul><li><a href="oss-1.en.html">What Are Weights? Everything a Model Knows How to Do</a></li><li><a href="oss-2.en.html">Real vs. Fake Open Source: How to Read a License</a></li><li><a href="oss-3.en.html">Open Source Is a Business: What Each Vendor Is After</a></li></ul><h4>How Large Models Get Smaller</h4><ul><li><a href="oss-4.en.html">Emergence: Why Capabilities Appear Suddenly</a></li><li><a href="oss-5.en.html">Why Make Models Smaller</a></li><li><a href="oss-6.en.html">How Distillation Works: From Teacher to Student</a></li><li><a href="oss-7.en.html">The Cost of Distillation: Models Are Getting More Alike</a></li></ul><h4>Running It on Your Own Machine</h4><ul><li><a href="oss-8.en.html">How Large a Model Can Your Computer Run</a></li><li><a href="oss-9.en.html">Getting Started with Ollama and LM Studio</a></li></ul>
+<h3>Test Center · Seven Chapter Tests · 350 Questions [Optional]</h3><h4>How to Use These Seven Exams</h4><ul><li><a href="exam.en.html">Test Center · Seven Chapter Tests</a></li></ul><h4>Fundamentals & Harness</h4><ul><li><a href="exam-1.en.html">LLM Fundamentals · Chapter Test</a></li><li><a href="exam-2.en.html">AI Harness · Chapter Test</a></li></ul><h4>Practice & Design Patterns</h4><ul><li><a href="exam-3.en.html">Practice · From Demo to Product · Chapter Test</a></li><li><a href="exam-4.en.html">AI Engineering Design Patterns · Chapter Test</a></li></ul><h4>Frontier, Source & Methodology</h4><ul><li><a href="exam-5.en.html">Harness & Self-Improvement · Chapter Test</a></li><li><a href="exam-6.en.html">Dissecting Grok Build · Chapter Test</a></li><li><a href="exam-7.en.html">Vibe Coding Methodology · Chapter Test</a></li></ul><h4>After the Full Course</h4><ul><li><a href="exam-all.en.html">Comprehensive Exam · 35 from 7 Chapters</a></li></ul>
+<h3>Bonus · One-Person Company (OPC) [Optional]</h3><h4>The Foundations of Rights Clearance</h4><ul><li><a href="opc-1.en.html">Six Weapons: The Right Lock for Each Asset</a></li><li><a href="opc-2.en.html">Clear Rights Early: Early Is Investment, Late Is Loss</a></li></ul><h4>Trademarks and Domain Names</h4><ul><li><a href="opc-3.en.html">One Trademark Isn't Enough: Take Classes 35, 42, and 41 Together</a></li><li><a href="opc-4.en.html">After a Refusal: Clear the Blocking Mark</a></li><li><a href="opc-5.en.html">Lock Down the Domains: How a ¥100,000 Ask Became ¥5,000</a></li></ul><h4>Code, Content, and Technology</h4><ul><li><a href="opc-6.en.html">Software Copyright and Recordation: Rights Arise Automatically, Evidence You Earn</a></li><li><a href="opc-7.en.html">Patent or Trade Secret: File First, Disclose Later</a></li></ul><h4>Entity Setup and Go-Live Compliance</h4><ul><li><a href="opc-8.en.html">ICP Filing Is the Foundation; an ICP License Is the Right to Charge</a></li><li><a href="opc-9.en.html">Don't Inflate Registered Capital: You Must Pay It In Within Five Years</a></li></ul><h4>Partnership and Equity</h4><ul><li><a href="opc-10.en.html">Partners Must Complement: Don't Partner with Someone Whose Skills Overlap Yours</a></li><li><a href="opc-11.en.html">Equal Thirds Is the Most Expensive Kind of Fairness</a></li><li><a href="opc-12.en.html">Don't Split Equity by Gut Feel: Run Five Dimensions</a></li><li><a href="opc-13.en.html">Sign a Nominee Agreement First; File the Company Registry Change When It Vests</a></li></ul><h4>Strategy and Finale</h4><ul><li><a href="opc-14.en.html">Server Location Doesn't Matter—Where Your Users Are Does</a></li><li><a href="opc-15.en.html">The Long Tail Big Tech Ignores Is Where a Solo Founder Wins</a></li><li><a href="opc-final.en.html">The New Startup Formula: Find Buyers First, Then Build with AI</a></li></ul>
+<h3>Bonus · Get Found: SEO & GEO</h3><h4>First, Get Clear on Being Found [Suggested]</h4><ul><li><a href="seo-1.en.html">You Built It. Why Isn't Anyone Coming?</a></li></ul><h4>Two Battlegrounds [Suggested]</h4><ul><li><a href="seo-2.en.html">The SEO Minimum Viable Checklist: Crawlable, Readable, Indexable</a></li><li><a href="seo-3.en.html">GEO: Get AI Engines to Cite You</a></li></ul><h4>Dissecting a Real Case [Optional]</h4><ul><li><a href="seo-4.en.html">Dissecting This Site: Google Indexes 693 Pages, Bing Only 50</a></li></ul><h4>Priorities and Wrap-up [Optional]</h4><ul><li><a href="seo-5.en.html">Solo Priorities: Write Questions People Actually Search</a></li><li><a href="seo-final.en.html">Getting-Found Launch Checklist: One Last Pass Before You Ship</a></li></ul>
+<h3>Bonus · Lei Jun's Startup Lessons [Optional]</h3><h4>The Entrepreneur's Mindset</h4><ul><li><a href="lei-1.en.html">Who Should Start a Business: Inexplicable Confidence</a></li><li><a href="lei-2.en.html">Mental Prep: Plan Your Failure from Day One</a></li></ul><h4>Direction & Starting Point</h4><ul><li><a href="lei-3.en.html">Picking a Direction: Go Big Market</a></li><li><a href="lei-4.en.html">Naming: Win at the Starting Line</a></li></ul><h4>Product & Word-of-Mouth</h4><ul><li><a href="lei-5.en.html">Seven-Word Internet Mantra</a></li><li><a href="lei-6.en.html">Word-of-Mouth Means Exceeding Expectations</a></li></ul><h4>Fundraising</h4><ul><li><a href="lei-7.en.html">First Money: Start with People You Know</a></li><li><a href="lei-8.en.html">Fundraising Timing: You Need Money to Raise Money</a></li><li><a href="lei-9.en.html">The Art of Valuation: Fundraising Sells Confidence</a></li></ul><h4>Equity & Co-Founders</h4><ul><li><a href="lei-10.en.html">Equity Is a Puzzle: Never Split Evenly</a></li><li><a href="lei-11.en.html">Co-Founders: Share the Dream First, Then the Shares</a></li></ul><h4>Business Fundamentals</h4><ul><li><a href="lei-12.en.html">Cash Flow & Compensation Packages</a></li></ul><h4>Topic Wrap-Up</h4><ul><li><a href="lei-final.en.html">A Letter to the AI-Era One-Person Company</a></li><li><a href="lei-test.en.html">Test Your AI Startup Success Rate</a></li></ul>
+</noscript></nav>
     <div class="sidebar-qr">
       <div class="sidebar-qr-info">
         <div class="sidebar-qr-title"><b>WaytoAIC</b> · AI Commerce</div>
@@ -807,6 +866,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 <div class="share-toast" id="shareToast"></div>
 
 <script src="course-data.en.js?v=20260808b"></script>
+<script src="course-priority.js?v=20261222"></script>
 <script src="auth.js?v=20261105"></script>
 <script>
 (function(){
@@ -860,20 +920,39 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 
   var navTree = document.getElementById('navTree');
 
+  /* ── 必学 / 建议 / 选修三档（维正 2026-09-10）──
+     目录结构不动：档位由 course-priority.js 写在数据上，这里只管显示。
+     整章同一档只标篇章头，里面有不同档的才逐个主题标。
+     选修篇章默认收起；主进度只算必学，结课横幅和证书仍按全站。 */
+  var PR_LABEL = { must:'Core', should:'Suggested', opt:'Optional', all:'All lessons' };
+  var collapsedParts = {};
+  window.COURSE.parts.forEach(function(p){ if(p.priority === 'opt') collapsedParts[p.id] = true; });
+  var mustOnly = false;
+  try{ mustOnly = localStorage.getItem('wa_must_only') === '1'; }catch(e){}
+  var activeFile = '';   // 正在看的那节：开着「只看必学」时，不是必学也留在目录里
+  /* 档位没取到就全算必学，等于没分档 */
+  function isMust(l){ return (l.priority || 'must') === 'must'; }
+  function prTag(p){ return p ? '<span class="pr-tag pr-'+p+'">'+PR_LABEL[p]+'</span>' : ''; }
+  function isMixed(box, items){ return items.some(function(x){ return x.priority !== box.priority; }); }
+  var CARET = '<span class="caret"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+
   function buildTree(){
     var html = '';
     window.COURSE.parts.forEach(function(part){
-      html += '<div class="part-divider">'
+      var partMixed = isMixed(part, part.topics);
+      html += '<div class="part-divider" data-part="'+part.id+'" role="button" tabindex="0">'
             + '<div class="part-bar" style="background:'+part.color+'"></div>'
             + '<div class="part-info">'
-            + '<div class="part-num" style="color:'+part.color+'">'+part.num+'</div>'
+            + '<div class="part-num" style="color:'+part.color+'">'+part.num+prTag(part.priority)+'</div>'
             + '<div class="part-name">'+part.title+'</div>'
-            + '</div></div>';
+            + '</div>'+CARET+'</div>';
       part.topics.forEach(function(topic){
+        var topicMixed = isMixed(topic, topic.lessons);
         html += '<div class="topic-block collapsed" data-topic="'+topic.id+'">';
         html += '<div class="topic-head">'
-              + '<span class="caret"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>'
+              + CARET
               + '<span class="ttitle">'+topic.title+'</span>'
+              + (partMixed ? prTag(topic.priority) : '')
               + '<span class="tcount">'+topic.lessons.length+'</span>'
               + '</div>';
         html += '<div class="lesson-list">';
@@ -881,6 +960,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
           html += '<a class="lesson-item" data-file="'+ls.file+'" href="#'+encodeURIComponent(ls.file)+'">'
                + '<span class="check"></span>'
                + '<span class="ltitle">'+ls.title+'</span>'
+               + (topicMixed ? prTag(ls.priority) : '')
                + '<span class="hit-tag">'+HIT_TAG_TEXT+'</span></a>';
         });
         html += '</div></div>';
@@ -892,6 +972,17 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       el.title = el.textContent;
     });
 
+    navTree.querySelectorAll('.part-divider').forEach(function(d){
+      function flip(){
+        if(searchQ) return;   // 搜索时一律展开，这时收起看不出变化
+        collapsedParts[d.dataset.part] = !collapsedParts[d.dataset.part];
+        applySearch();
+      }
+      d.addEventListener('click', flip);
+      d.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); }
+      });
+    });
     navTree.querySelectorAll('.topic-head').forEach(function(h){
       h.addEventListener('click', function(){
         h.parentElement.classList.toggle('collapsed');
@@ -901,10 +992,24 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 
   function refreshProgress(){
     var total = FLAT.length;
-    var done = 0;
-    FLAT.forEach(function(l){ if(progress[l.file]) done++; });
-    document.getElementById('progText').textContent = done + ' / ' + total;
-    document.getElementById('progBar').style.width = (total ? (done/total*100) : 0) + '%';
+    var done = 0, mustTotal = 0, mustDone = 0, byPart = {};
+    FLAT.forEach(function(l){
+      var ok = progress[l.file] ? 1 : 0;
+      done += ok;
+      if(!isMust(l)) return;
+      var b = byPart[l.partId] || (byPart[l.partId] = {n:0, d:0});
+      b.n++; b.d += ok;
+      mustTotal++; mustDone += ok;
+    });
+    /* 主进度只算必学，全站进度放在悬停提示里；下面的证书和结课横幅仍按全站 */
+    var pt = document.getElementById('progText'), bar = document.getElementById('progBar');
+    pt.textContent = PR_LABEL.must + ' ' + mustDone + ' / ' + mustTotal;
+    pt.title = bar.parentElement.title = PR_LABEL.all + ' ' + done + ' / ' + total;
+    bar.style.width = (mustTotal ? (mustDone/mustTotal*100) : 0) + '%';
+    navTree.querySelectorAll('.part-divider').forEach(function(d){
+      var b = byPart[d.dataset.part], tag = d.querySelector('.pr-must');
+      if(b && tag) tag.textContent = PR_LABEL.must + ' ' + b.d + '/' + b.n;
+    });
     var allDone = total > 0 && done >= total;
     var certLink = document.getElementById('certLink');
     if(certLink) certLink.classList.toggle('show', allDone);
@@ -1006,7 +1111,9 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   function doLoadLesson(f, L){
     var _wm = document.getElementById('waLoginMask'); if(_wm) _wm.remove();
     var _tk = PART_TRACK[L.partId] || 'base';
-    if(_tk !== curTrack) switchTrack(_tk);
+    activeFile = L.file;
+    collapsedParts[L.partId] = false;   // 直达收起的篇章：先展开，不然目录里找不到正在看的这节
+    if(_tk !== curTrack) switchTrack(_tk); else applySearch();
     var iframeSrc = L.file.replace(/\.html$/, '.en.html');
     iframe.src = iframeSrc + (iframeSrc.indexOf('?')>=0 ? '&' : '?') + 'embed=1';
 
@@ -1175,6 +1282,8 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
         /* 双轨：无搜索词时只显示当前轨；有搜索词时跨轨命中 */
         var trackOk = !!q || !L || (PART_TRACK[L.partId] || 'base') === curTrack;
         var hit = (titleHit || bodyHit) && trackOk;
+        /* 只看必学：搜索时不限，正在看的那节始终留着 */
+        if(!q && mustOnly && L && !isMust(L) && file !== activeFile) hit = false;
         item.style.display = hit ? '' : 'none';
         item.classList.toggle('body-hit', bodyHit);
         if(hit) any = true;
@@ -1183,14 +1292,18 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       if(q && any) block.classList.remove('collapsed');
     });
     navTree.querySelectorAll('.part-divider').forEach(function(d){
+      var shut = !q && !!collapsedParts[d.dataset.part];   // 收起只藏主题、留篇章头；搜索时不管收没收起
       var next = d.nextElementSibling;
       var anyVisible = false;
       while(next && !next.classList.contains('part-divider')){
         if(next.classList.contains('topic-block') && next.style.display !== 'none') anyVisible = true;
+        next.classList.toggle('part-shut', shut);
         next = next.nextElementSibling;
       }
       /* 双轨后：无论有无搜索词，没有可见主题块的篇章头都藏（轨道过滤也走这条） */
       d.style.display = anyVisible ? '' : 'none';
+      d.classList.toggle('part-shut', shut);
+      d.setAttribute('aria-expanded', String(!shut));
     });
   }
 
@@ -1346,8 +1459,8 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   var PART_TRACK = {};
   window.COURSE.parts.forEach(function(p){ PART_TRACK[p.id] = p.track || 'base'; });
   var hasAic = window.COURSE.parts.some(function(p){ return (p.track||'base') === 'aic'; });
-  var curTrack = 'base';
-  try{ curTrack = localStorage.getItem('wa_track') || window.COURSE_DEFAULT_TRACK || 'base'; }catch(e){}
+  var curTrack = window.COURSE_DEFAULT_TRACK || 'base';
+  try{ curTrack = localStorage.getItem('wa_track') || curTrack; }catch(e){}
   if(curTrack !== 'base' && !hasAic) curTrack = 'base';
 
   function switchTrack(t){
@@ -1383,6 +1496,13 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
     sw.parentNode.insertBefore(bar, sw);
     applySearch();
   })();
+  var mustBox = document.getElementById('mustOnly');
+  mustBox.checked = mustOnly;
+  mustBox.addEventListener('change', function(){
+    mustOnly = mustBox.checked;
+    try{ localStorage.setItem('wa_must_only', mustOnly ? '1' : '0'); }catch(e){}
+    applySearch();
+  });
   refreshProgress();
   loadLesson(currentFile());
 

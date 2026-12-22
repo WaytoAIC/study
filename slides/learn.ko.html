@@ -163,7 +163,7 @@ body{
 }
 
 /* The two ways the top bar gives way when short on room, applied by fitTopbar() */
-.topbar.tb-prog-sm .prog-bar{width:110px;}
+.topbar.tb-prog-sm .prog-bar{width:76px;}
 .topbar.tb-prog-off .prog-wrap{display:none;}
 .cert-link{
   display:none;
@@ -360,7 +360,33 @@ body.sb-resizing iframe{pointer-events:none;}
 .part-bar{width:3px;height:28px;border-radius:2px;flex-shrink:0;}
 .part-info{flex:1;min-width:0;}
 .part-num{font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;line-height:1.3;}
-.part-name{font-size:13px;font-weight:800;color:var(--text-m);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* 篇章名、主题名放不下就折行：右边加了小标，再截成省略号，手机上就看不到全名 */
+.part-name{font-size:13px;font-weight:800;color:var(--text-m);line-height:1.4;overflow-wrap:anywhere;text-wrap:balance;word-break:keep-all;}
+
+/* ── 必学 / 建议 / 选修小标，和「只看必学」开关 ── */
+.pr-tag{
+  display:inline-block;flex-shrink:0;
+  font-size:10px;font-weight:700;line-height:16px;letter-spacing:0;text-transform:none;
+  padding:0 6px;border-radius:6px;
+}
+.part-num .pr-tag{margin-left:6px;}
+.pr-tag.pr-must{background:#dbeafe;color:#1d4ed8;}
+.pr-tag.pr-should{box-shadow:inset 0 0 0 1px #93c5fd;color:#1d4ed8;}
+.pr-tag.pr-opt{background:var(--tcount-bg);color:var(--text-sub);}
+[data-theme="dark"] .pr-tag.pr-must{background:rgba(79,123,255,0.26);color:#bcd0ff;}
+[data-theme="dark"] .pr-tag.pr-should{box-shadow:inset 0 0 0 1px rgba(147,197,253,0.45);color:#bcd0ff;}
+/* 篇章头点一下收起 / 展开 */
+.part-divider{cursor:pointer;}
+.part-divider:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:9px;}
+.part-divider.part-shut .caret{transform:rotate(-90deg);}
+.topic-block.part-shut{display:none;}
+.pr-toggle{
+  display:flex;align-items:center;gap:7px;flex-shrink:0;
+  padding:2px 14px 6px;font-size:12px;font-weight:600;color:var(--text-sub);
+  cursor:pointer;user-select:none;
+}
+.pr-toggle input{width:14px;height:14px;margin:0;accent-color:var(--accent);cursor:pointer;}
+[data-theme="dark"] .pr-toggle input{color-scheme:dark;}
 
 .topic-block{margin:1px 0;}
 .topic-head{
@@ -376,7 +402,7 @@ body.sb-resizing iframe{pointer-events:none;}
   transition:transform .2s;
 }
 .topic-block.collapsed .caret{transform:rotate(-90deg);}
-.ttitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ttitle{flex:1;min-width:0;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance;word-break:keep-all;}
 .tcount{
   font-size:11px;font-weight:600;color:var(--tcount-fg);
   background:var(--tcount-bg);padding:2px 7px;border-radius:10px;flex-shrink:0;
@@ -654,6 +680,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   body.nav-open .sidebar{transform:translateX(0);}
   body.nav-open .scrim{display:block;}
   .search-wrap{height:48px;min-height:48px;}
+  .pr-toggle{min-height:32px;}
   .lesson-foot{padding:10px 14px;}
 }
 @media(max-width:480px){
@@ -697,6 +724,14 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 </style>
 <style>.pv-badge{font-size:12px;color:var(--sub,#9ca3af);white-space:nowrap;margin:0 8px;}@media(max-width:960px){.pv-badge{display:none;}}</style>
 <script>/* WaytoAIC 两站共享脚本（身份/埋点/CTA），主站托管，加载失败静默；同 slides/nav-inject.js 末段 */(function(){try{if(window.WA)return;var d=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);var o=d?localStorage.getItem('wa_ui_src'):null;var s=document.createElement('script');s.src=o||'https://www.waytoaic.com/ui/v1/waytoaic-ui.js?v=20261105';s.async=true;document.head.appendChild(s)}catch(e){}})();</script>
+<!-- 关掉脚本时抽屉打不开：目录直接铺在正文位置，靠脚本的控件收起来（目录由 scripts/build-sitemap.mjs 写进 navTree） -->
+<noscript><style>
+body{overflow:auto;}
+.layout{display:block;height:auto;}
+.sidebar{position:static;transform:none;width:auto;height:auto;box-shadow:none;}
+.nav-tree{overflow:visible;max-width:760px;margin:0 auto;padding:20px;line-height:1.8;}
+.content,.sidebar-resizer,.menu-btn,.search-wrap,.pr-toggle{display:none;}
+</style></noscript>
 </head>
 <body>
 
@@ -741,9 +776,9 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       <svg class="ico-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </button>
     <div class="lang-dd-menu">
-      <a class="lang-btn" href="learn.html" data-lang="zh" onclick="localStorage.setItem('xueai_lang','zh')">中文</a>
-      <a class="lang-btn" href="learn.en.html" data-lang="en" onclick="localStorage.setItem('xueai_lang','en')">English</a>
-      <a class="lang-btn active" href="learn.ko.html" data-lang="ko" onclick="localStorage.setItem('xueai_lang','ko')">한국어</a>
+      <a class="lang-btn" href="learn.html" data-lang="zh" onclick="try{localStorage.setItem('xueai_lang','zh')}catch(e){}">中文</a>
+      <a class="lang-btn" href="learn.en.html" data-lang="en" onclick="try{localStorage.setItem('xueai_lang','en')}catch(e){}">English</a>
+      <a class="lang-btn active" href="learn.ko.html" data-lang="ko" onclick="try{localStorage.setItem('xueai_lang','ko')}catch(e){}">한국어</a>
     </div>
   </div>
   <span id="authSlot"></span>
@@ -757,7 +792,31 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       <input type="text" id="searchInput" placeholder="강의 검색…" autocomplete="off">
       <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기" title="검색 지우기">×</button>
     </div>
-    <nav class="nav-tree" id="navTree"></nav>
+    <label class="pr-toggle"><input type="checkbox" id="mustOnly" autocomplete="off">필수만 보기</label>
+    <nav class="nav-tree" id="navTree"><noscript>
+<p>강의는 필수, 추천, 선택으로 나뉘며 파트나 주제, 강의 이름 뒤에 표시됩니다. 시간이 부족하면 필수부터 보고 나머지는 필요할 때 고르세요.</p>
+<h3>시작하기 · 시작하기 전에 [필수]</h3><h4>입문과 포지셔닝</h4><ul><li><a href="roadmap.ko.html">먼저 나에게 맞는 길을 고르세요</a></li><li><a href="0-intro.ko.html">우리는 어디에 있는가? 더닝-크루거 효과</a></li><li><a href="0-how.ko.html">어떻게 배워야 지식이 남는가</a></li><li><a href="0-why.ko.html">왜 원리에 시간을 투자하는가</a></li></ul>
+<h3>0부 · 처음 AI를 만나는 당신에게</h3><h4>AI란 도대체 무엇인가 [필수]</h4><ul><li><a href="zero-0.ko.html">AI가 해내는 신기한 일들</a></li><li><a href="zero-1.ko.html">AI는 「말 잇기」를 한다</a></li><li><a href="zero-2.ko.html">검색 엔진이 아니다</a></li><li><a href="zero-3.ko.html">천연덕스럽게 지어낸다</a></li></ul><h4>어떻게 말을 걸까 [필수]</h4><ul><li><a href="zero-4.ko.html">나를 모르는 새 동료처럼 대하라</a></li><li><a href="zero-5.ko.html">만능 오프닝: 「먼저 몇 가지 물어봐 줘」</a></li></ul><h4>활용편 [추천]</h4><ul><li><a href="zero-q-prompt.ko.html">프롬프트, 대체 어떻게 써야 잘 쓰는 걸까요?</a></li><li><a href="zero-q-prompt-engineering.ko.html">「프롬프트 엔지니어링」은 무슨 의미가 있나요?</a></li><li><a href="zero-q-model-agent-app.ko.html">모델, Agent, 앱은 무슨 관계인가요?</a></li><li><a href="zero-q-agent.ko.html">Agent는 대체 뭐가 강한가요?</a></li><li><a href="zero-q-skill.ko.html">요즘 핫한 Skill이 대체 뭐예요?</a></li><li><a href="zero-q-vibe-coding.ko.html">Vibe Coding이 뭔가요? 코드를 못 짜도 소프트웨어를 만들 수 있나요?</a></li><li><a href="zero-q-china-models.ko.html">중국의 대규모 모델에는 뭐가 있나요? 어떻게 고르죠?</a></li><li><a href="zero-q-companies.ko.html">또 어떤 중요한 AI 회사가 있나요?</a></li></ul><h4>개념 입문 [추천]</h4><ul><li><a href="zero-q-token.ko.html">토큰이 뭔가요? AI는 왜 토큰으로 과금할까요?</a></li><li><a href="zero-q-context-window.ko.html">오래 대화하면 왜 「잊어버릴까요」?</a></li><li><a href="zero-q-reasoning.ko.html">「추론 모델」「깊이 생각하기」가 뭔가요?</a></li><li><a href="zero-q-parameters.ko.html">파라미터가 많을수록 더 똑똑할까요?</a></li><li><a href="zero-q-multimodal.ko.html">어떤 AI는 왜 이미지를 못 알아볼까요?</a></li><li><a href="zero-q-finetune-vs-rag.ko.html">파인튜닝이 뭔가요? 「자료를 먹인다」는 것과 뭐가 다른가요?</a></li><li><a href="zero-q-knowledge-base.ko.html">기업들이 다 만든다는 「지식 베이스」는 뭔가요?</a></li><li><a href="zero-q-acronyms.ko.html">GPT, LLM, AIGC… 이 약자들은 어떻게 구분하나요?</a></li><li><a href="zero-q-nvidia-gpu.ko.html">NVIDIA는 왜 그렇게 가치가 높을까요?</a></li></ul><h4>환상 깨기 [추천]</h4><ul><li><a href="zero-q-train-or-prompt.ko.html">「모델을 훈련시켰다」는데, 대체 뭘 훈련한 걸까요?</a></li><li><a href="zero-q-jargon-translator.ko.html">AI 업계 은어 번역기</a></li><li><a href="zero-q-opensource-free.ko.html">「오픈소스 모델」이 곧 무료일까요?</a></li><li><a href="zero-q-benchmark.ko.html">「벤치마크 1위」 모델이, 왜 써 보면 별로일까요?</a></li><li><a href="zero-q-ai-learning.ko.html">대화할수록 날 더 잘 알아요. 학습하는 걸까요?</a></li><li><a href="zero-q-ai-detector.ko.html">AI 탐지기가 「이건 AI가 쓴 글」이라고 하면, 믿어도 될까요?</a></li><li><a href="zero-q-prompt-course.ko.html">「프롬프트 비법서」는 살 가치가 있을까요?</a></li><li><a href="zero-q-randomness.ko.html">같은 질문인데, 왜 매번 답이 다를까요?</a></li><li><a href="zero-q-ai-customer-service.ko.html">AI 고객센터는 왜 그렇게 멍청할까요?</a></li><li><a href="zero-q-siri-vs-chatgpt.ko.html">Siri와 ChatGPT는 같은 건가요?</a></li></ul><h4>돈과 안전 [추천]</h4><ul><li><a href="zero-q-free-vs-paid.ko.html">무료 AI로 충분할까요? 언제 돈을 낼 만할까요?</a></li><li><a href="zero-q-api-vs-membership.ko.html">API가 뭔가요? 멤버십과는 뭐가 다를까요?</a></li><li><a href="zero-q-image-cost.ko.html">이미지 한 장 생성이 왜 수십 배 비쌀까요?</a></li><li><a href="zero-q-video-cost.ko.html">AI 영상은 왜 초 단위로 과금될까요?</a></li><li><a href="zero-q-relay.ko.html">API 중계 사이트가 뭔가요?</a></li><li><a href="zero-q-reverse-proxy.ko.html">「카풀 계정」「공유 계정」이 뭔가요?</a></li><li><a href="zero-q-privacy.ko.html">내 대화 기록이 학습에 쓰일까요?</a></li></ul><h4>무엇을 안심하고 맡길까 [필수]</h4><ul><li><a href="zero-6.ko.html">믿을까, 확인할까?</a></li><li><a href="zero-final.ko.html">다음 단계</a></li></ul>
+<h3>1부 · 대규모 언어 모델은 어떻게 만들어지는가 [추천]</h3><h4>기초 원리</h4><ul><li><a href="training-data.ko.html">AI의 먹이: 훈련 데이터</a></li><li><a href="train-vs-infer.ko.html">훈련 vs 추론: 두 가지 다른 과정</a></li><li><a href="1-2-vocab.ko.html">어휘와 훈련</a></li><li><a href="1-2-base.ko.html">Base 모델: Token-to-Token 머신</a></li><li><a href="1-2-gpt.ko.html">GPT의 도약: PreTraining이 모든 것을 바꾸다</a></li></ul><h4>보완에서 대화로</h4><ul><li><a href="1-2-api.ko.html">chat/completions의 비밀</a></li><li><a href="1-2-fake-chat.ko.html">가짜 채팅 기록</a></li><li><a href="1-2-sft.ko.html">Chat Template + SFT</a></li><li><a href="1-2-prompt-power.ko.html">컨텍스트 윈도우가 핵심이다</a></li></ul><h4>환각과 네 가지 대응</h4><ul><li><a href="1-2-hallucination.ko.html">대규모 모델 환각 데모</a></li><li><a href="1-2-mitigation-prompt.ko.html">대응 1: Prompt Engineering</a></li><li><a href="1-2-mitigation-rag.ko.html">대응 2: RAG 검색 증강 생성</a></li><li><a href="rag-advanced.ko.html">RAG의 비용과 최적화 전략</a></li><li><a href="1-2-mitigation-temp.ko.html">대응 3: Temperature & Top-P</a></li><li><a href="1-2-mitigation-eval.ko.html">대응 4: 평가 + 수동 검토</a></li></ul><h4>파트 요약</h4><ul><li><a href="summary-1.ko.html">요약(상) · 대규모 모델이란 + 환각</a></li><li><a href="summary-1b.ko.html">요약(하) · 완화 전략 + 의사결정 프레임워크</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="build-1.ko.html">그 일부터 정해 두기</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-1.ko.html">대규모 모델 기초 · 30가지 핵심 질문</a></li></ul>
+<h3>2부 · AI Harness</h3><h4>컨텍스트 엔지니어링 [필수]</h4><ul><li><a href="5-1.ko.html">컨텍스트 윈도우: AI의 작업 기억</a></li><li><a href="5-2.ko.html">컨텍스트 오버플로: 세 가지 처리 전략</a></li></ul><h4>Prompt 엔지니어링 [필수]</h4><ul><li><a href="6-0a.ko.html">왜 대규모 모델은 Markdown을 선택했는가</a></li><li><a href="6-0b.ko.html">Markdown 문법과 렌더링 Pipeline</a></li><li><a href="6-1.ko.html">당신이 말하면, AI가 변한다</a></li><li><a href="6-2.ko.html">Prompt 심화 기법</a></li><li><a href="6-3.ko.html">출력 포맷의 트레이드오프</a></li><li><a href="6-4.ko.html">스트리밍 반환과 포맷 매칭</a></li></ul><h4>Prompt 보안 [선택]</h4><ul><li><a href="prompt-attack.ko.html">Prompt Injection: 왜 공격당하는가</a></li><li><a href="prompt-attack-cases.ko.html">Prompt Injection: 12가지 공격 사례</a></li><li><a href="prompt-defense.ko.html">Prompt 방어: 3단계 차단 실전</a></li><li><a href="ai-safety-redlines.ko.html">AI 보안 레드라인: 네 가지 마지노선</a></li><li><a href="ai-safety-governance.ko.html">리스크 등급과 책임: 누가, 어떻게 관리하는가</a></li></ul><h4>Agent 엔지니어링 [선택]</h4><ul><li><a href="7-1.ko.html">Agent: 일할 수 있는 AI</a></li><li><a href="7-2.ko.html">도구 호출의 비밀</a></li><li><a href="7-2a.ko.html">한 번의 대화 뒤에 숨은 5개 메시지</a></li><li><a href="7-2b.ko.html">도구 설명의 학문</a></li><li><a href="7-2c.ko.html">다중 도구 오케스트레이션: 병렬 vs 직렬</a></li><li><a href="7-2d.ko.html">MCP 프로토콜: 도구의 USB 포트</a></li><li><a href="7-3.ko.html">ReAct 실전: 날씨 조회 전체 체인</a></li><li><a href="7-3a.ko.html">단기 기억 = 컨텍스트 윈도우</a></li><li><a href="7-3b.ko.html">컨텍스트 압축: 4단계 방어선</a></li><li><a href="7-3c.ko.html">장기 기억: 벡터 검색</a></li><li><a href="vector-db-1.ko.html">Embedding에서 Milvus까지</a></li><li><a href="vector-db-2.ko.html">Milvus 멘탈 모델</a></li><li><a href="vector-db-3.ko.html">Milvus 실습</a></li><li><a href="vector-db-4.ko.html">검색에서 RAG까지</a></li><li><a href="7-4a.ko.html">ReAct 루프: 생각→행동→관찰</a></li><li><a href="7-4b.ko.html">Agent 멈춤의 5가지 패턴</a></li><li><a href="7-4c.ko.html">권한과 보안</a></li><li><a href="7-5.ko.html">Skill: Agent가 헤매지 않게 하기</a></li><li><a href="7-5a.ko.html">Skill의 본질</a></li><li><a href="7-5b.ko.html">실제 Skill 해부</a></li><li><a href="7-4.ko.html">스캐폴딩 엔지니어링: 프로토타입에서 제품으로</a></li><li><a href="7-6a.ko.html">5가지 엔지니어링 가드레일</a></li><li><a href="7-6b.ko.html">다중 Agent 협업</a></li><li><a href="7-6c.ko.html">관측 가능성</a></li><li><a href="7-summary.ko.html">Agent 엔지니어링 전경도</a></li></ul><h4>비용 최적화와 모델 선택 [선택]</h4><ul><li><a href="8-1.ko.html">멀티턴 대화가 점점 비싸지는 이유</a></li><li><a href="8-2.ko.html">KV Cache: 공간으로 시간(과 비용)을 사다</a></li><li><a href="8-2b.ko.html">명시적 캐시: 실전 비교</a></li><li><a href="8-3.ko.html">동적 타임스탬프: 가장 비싼 System Prompt</a></li><li><a href="8-4.ko.html">종합 비용 최적화: 시스템 관점에서 절약하기</a></li><li><a href="8-5.ko.html">이미지 Token: 픽셀도 돈을 태운다</a></li><li><a href="8-5b.ko.html">태스크에 맞는 해상도 매칭</a></li><li><a href="8-6.ko.html">구문 계층 최적화: 기계를 위한 프롬프트</a></li><li><a href="8-7.ko.html">의미 계층 최적화: 컨텍스트를 쓰레기통으로 쓰지 마라</a></li><li><a href="8-8.ko.html">출력 계층 + KV Cache 심화</a></li><li><a href="cost-eval.ko.html">모델 선택: 능력 vs 비용</a></li><li><a href="engineering-philosophy.ko.html">대도지간: 제1원리 고수</a></li></ul><h4>실용 팁 [필수]</h4><ul><li><a href="ai-tips-boundary.ko.html">인간-AI 지식 경계: 4사분면 전략</a></li><li><a href="ai-tips-context.ko.html">좋은 질문 vs 나쁜 질문</a></li><li><a href="ai-tips-verify.ko.html">AI 말을 믿어도 되나? 환각 찾기</a></li><li><a href="ai-tips-iterate.ko.html">반복의 기술: 언제 멈출지 알기</a></li><li><a href="ai-tips-scenarios.ko.html">시나리오 속성 참조: 언제 안심하고 쓸 수 있나</a></li></ul><h4>과정 마무리 [선택]</h4><ul><li><a href="summary-2.ko.html">요약(상) · Prompt 엔지니어링 + Agent</a></li><li><a href="summary-2b.ko.html">요약(하) · 비용 최적화 + PM 관점</a></li><li><a href="summary-final.ko.html">과정 총정리 · 프로덕트 매니저의 첫 AI 수업</a></li><li><a href="summary-final-1.ko.html">총정리(상) · 원리 + Harness</a></li><li><a href="summary-final-2.ko.html">총정리(하) · 실전 + 비용</a></li></ul><h4>지금 할 수 있는 것 [선택]</h4><ul><li><a href="build-2.ko.html">다섯 번 연속으로 쓸 수 있게 하기</a></li></ul><h4>이렇게 물어볼 것이다 [선택]</h4><ul><li><a href="interview-2.ko.html">AI Harness · 30가지 핵심 질문</a></li></ul>
+<h3>3부 · 실전 · Demo에서 제품으로 [선택]</h3><h4>오프닝</h4><ul><li><a href="9-0.ko.html">이 챕터는 어디서 왔나: Alice 개발 실록</a></li></ul><h4>AI 이미지 생성</h4><ul><li><a href="9-1.ko.html">텍스트-투-이미지 vs 참조 이미지: 완전히 다른 두 가지</a></li><li><a href="9-2.ko.html">AI에게 AI용 Prompt를 쓰게 하기</a></li><li><a href="9-3.ko.html">캐릭터 일관성: 가장 어려운 제품 문제</a></li><li><a href="9-4.ko.html">모델이 다운되면 어쩌나?</a></li><li><a href="9-5.ko.html">이미지 생성의 제품화 체크리스트</a></li></ul><h4>Agent Loop</h4><ul><li><a href="9-6.ko.html">교과서의 3단계 vs 실제의 N단계</a></li><li><a href="9-7.ko.html">왜 Agent가 멈추는가</a></li><li><a href="9-8.ko.html">바보 방지 설계: 루프가 스스로 멈추게 하기</a></li><li><a href="9-9.ko.html">스트리밍 경험: 사용자를 기다리게 하지 마라</a></li><li><a href="9-10.ko.html">한 메시지 뒤의 실제 비용</a></li></ul><h4>컨텍스트 관리</h4><ul><li><a href="9-11.ko.html">대화가 길수록 비싸고, 길수록 멍청해진다</a></li><li><a href="9-12.ko.html">압축은 트레이드오프의 기술이다</a></li><li><a href="9-13.ko.html">사용자의 말을 삭제해도 되나?</a></li><li><a href="9-14.ko.html">로컬 압축 vs LLM 압축</a></li></ul><h4>장기 기억</h4><ul><li><a href="9-15.ko.html">컨텍스트 ≠ 기억</a></li><li><a href="9-16.ko.html">무엇을 기억하고, 무엇을 기억하지 말아야 하나</a></li><li><a href="9-17.ko.html">기억 충돌: 사용자가 마음을 바꾸면?</a></li><li><a href="9-18.ko.html">기억 주입의 비용 문제</a></li></ul><h4>Prompt Harness</h4><ul><li><a href="9-19.ko.html">System Prompt는 한 덩어리 텍스트가 아니다</a></li><li><a href="9-20.ko.html">쓰지 않는 것은 AI에게 보여주지 마라</a></li><li><a href="9-21.ko.html">Skill: 운영 가능한 Prompt 모듈</a></li><li><a href="9-22.ko.html">프롬프트와 캐시의 미묘한 관계</a></li></ul><h4>다중 Agent</h4><ul><li><a href="9-23.ko.html">언제 여러 Agent가 필요한가</a></li><li><a href="9-24.ko.html">동시성의 대가: 누가 동시에 달릴 수 있나</a></li><li><a href="9-25.ko.html">브레인스토밍: 여러 AI를 토론시키기</a></li><li><a href="9-26.ko.html">예약 작업의 비용 함정</a></li></ul><h4>권한과 보안</h4><ul><li><a href="9-27.ko.html">AI에게 얼마나 자유를 줄 것인가</a></li><li><a href="9-28.ko.html">팝업이 너무 많으면 짜증, 없으면 불안</a></li><li><a href="9-29.ko.html">Agent가 뭘 했는지 알고 있나?</a></li></ul><h4>MCP 실전</h4><ul><li><a href="9-30.ko.html">MCP는 "도구 호출"만이 아니다</a></li><li><a href="9-31.ko.html">지연 연결: 안 쓰면 연결하지 마라</a></li><li><a href="9-32.ko.html">AI가 직접 도구를 추가하다</a></li></ul><h4>실전 마무리</h4><ul><li><a href="9-summary.ko.html">실전 전경도</a></li><li><a href="9-final.ko.html">채팅 래퍼 vs 진정한 Agent 제품</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="build-3.ko.html">첫 번째 진짜 도구를 연결하기</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-3.ko.html">실전 · Demo에서 제품으로 · 30가지 핵심 질문</a></li></ul>
+<h3>4부 · 심화 · AI 엔지니어링 설계 패턴 [선택]</h3><h4>Agent 설계 패턴</h4><ul><li><a href="10-1.ko.html">Workflow vs Agent: 먼저 뭘 원하는지 정하라</a></li><li><a href="10-2.ko.html">5가지 Workflow 패턴</a></li><li><a href="10-3.ko.html">Prompt 엔지니어링에서 컨텍스트 엔지니어링으로</a></li><li><a href="10-4.ko.html">컨텍스트의 세 가지 무기</a></li></ul><h4>도구 설계의 기술</h4><ul><li><a href="10-5.ko.html">ACI: Agent-Computer Interface</a></li><li><a href="vector-db-5.ko.html">Agent 지식 도구로서의 Milvus</a></li><li><a href="10-6.ko.html">Think Tool: AI에게 먼저 생각하게 하기</a></li><li><a href="10-7.ko.html">Agent로 Agent의 도구를 최적화하기</a></li></ul><h4>Agent 평가</h4><ul><li><a href="10-8.ko.html">왜 평가가 훈련보다 중요한가</a></li><li><a href="10-9.ko.html">3가지 Grader: 코드, 모델, 수동</a></li><li><a href="10-10.ko.html">평가의 함정: 노이즈, 치팅과 퇴화</a></li></ul><h4>장시간 실행 Agent</h4><ul><li><a href="10-11.ko.html">왜 Agent가 장시간 작업을 못 하는가</a></li><li><a href="10-12.ko.html">Initializer + Coding Agent</a></li><li><a href="10-13.ko.html">Managed Agent: 뇌-손 분리</a></li><li><a href="10-14.ko.html">Session ≠ Context Window</a></li></ul><h4>보안과 컨테이너화</h4><ul><li><a href="10-15.ko.html">3가지 리스크: 남용, 제어 불능, 외부 공격</a></li><li><a href="10-16.ko.html">샌드박스와 자격증명 격리</a></li></ul><h4>심화 마무리</h4><ul><li><a href="10-17.ko.html">Contextual Retrieval: 더 나은 RAG</a></li><li><a href="10-summary.ko.html">심화 전경도</a></li><li><a href="10-final.ko.html">가장 단순하고 작동하는 것을 만들어라</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="build-4.ko.html">첫 평가 세트를 만들기</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-4.ko.html">AI 엔지니어링 설계 패턴 · 30가지 핵심 질문</a></li></ul>
+<h3>5부 · Harness와 자기 개선 [선택]</h3><h4>Harness 개론</h4><ul><li><a href="11-1.ko.html">스캐폴딩에서 자기 개선 시스템으로</a></li><li><a href="11-2.ko.html">Harness 3대 설계 패턴</a></li></ul><h4>Harness 최적화</h4><ul><li><a href="11-3.ko.html">컨텍스트 엔지니어링: 수동에서 자동 진화로</a></li><li><a href="11-4.ko.html">워크플로 설계: 수동에서 자동 탐색으로</a></li></ul><h4>자기 개선과 진화</h4><ul><li><a href="11-5.ko.html">Harness가 스스로를 개선하게 하기</a></li><li><a href="11-6.ko.html">진화 탐색: 가장 강한 Harness만 생존</a></li></ul><h4>미래와 성찰</h4><ul><li><a href="11-7.ko.html">미래 도전: 자기 개선의 7가지 관문</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="build-5.ko.html">장거리 규칙 세 가지를 세우기</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-5.ko.html">Harness와 자기 개선 · 30가지 핵심 질문</a></li></ul>
+<h3>7부 · Vibe Coding 방법론 [추천]</h3><h4>이념과 입문</h4><ul><li><a href="vibe-1.ko.html">왜 AI에게 규칙을 세워야 하는가</a></li></ul><h4>프로세스 제어</h4><ul><li><a href="vibe-2.ko.html">4단계 프로세스: 복창, PRD, 확인, 코딩</a></li><li><a href="vibe-3.ko.html">PlayGround: 컴포넌트의 피팅룸</a></li></ul><h4>품질 마지노선</h4><ul><li><a href="vibe-3b.ko.html">스타일 수렴: 버튼 하나에 CSS 여덟 벌은 그만</a></li><li><a href="vibe-4.ko.html">주석 3요소와 코드 보호</a></li><li><a href="vibe-5.ko.html">디버깅 철칙: 먼저 Log, 그 다음 코드 수정</a></li><li><a href="vibe-6.ko.html">분할 납품 불가</a></li></ul><h4>문서와 축적</h4><ul><li><a href="vibe-7.ko.html">3가지 문서와 방법론 축적</a></li></ul><h4>환경과 보안</h4><ul><li><a href="vibe-8.ko.html">환경 사실을 Rule에 적기</a></li><li><a href="vibe-9.ko.html">파괴적 작업의 3중 게이트</a></li></ul><h4>커뮤니케이션과 작문</h4><ul><li><a href="vibe-10.ko.html">긴 대화 앵커링과 작문 규범</a></li></ul><h4>전문 마무리</h4><ul><li><a href="vibe-final.ko.html">규칙의 가치: 매 조항이 실제 문제를 해결한다</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="build-6.ko.html">당신만의 협업 규범을 남기기</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-7.ko.html">Vibe Coding 방법론 · 30가지 핵심 질문</a></li></ul>
+<h3>특별 파트 · 미학 엔지니어링: AI가 감각 있는 결과물을 내게 하기 [선택]</h3><h4>감각이 새로운 병목이 되다</h4><ul><li><a href="taste-1.ko.html">실행은 공짜가 됐고, 판단력이 비싸지기 시작했습니다</a></li><li><a href="taste-2.ko.html">「AI 티」는 어디서 오나</a></li></ul><h4>아름다움을 알아보는 네 가지 손잡이</h4><ul><li><a href="taste-3.ko.html">위계: 한 화면에 주인공은 하나</a></li><li><a href="taste-4.ko.html">여백과 정렬: 못생긴 대부분은 간격 탓</a></li><li><a href="taste-5.ko.html">절제: 색과 서체에 예산을 잡으세요</a></li><li><a href="taste-6.ko.html">일관성: 시스템감은 어디서 오나</a></li></ul><h4>미학을 AI에게 번역하기</h4><ul><li><a href="taste-7.ko.html">「예쁜」걸 말하는 백 가지 구체적 표현</a></li><li><a href="taste-8.ko.html">UI 생성: 형용사에서 스펙으로</a></li><li><a href="taste-9.ko.html">이미지 생성: 구도·빛과 그림자·색의 언어</a></li></ul><h4>나만의 레퍼런스 라이브러리 만들기</h4><ul><li><a href="taste-10.ko.html">디자인을 제대로 봤다고 할 수 있으려면</a></li><li><a href="taste-11.ko.html">레퍼런스를 AI에 넣어 주기</a></li></ul><h4>특집 마무리</h4><ul><li><a href="taste-final.ko.html">검수 체크리스트: 승인하기 전에 한 번 더</a></li></ul>
+<h3>특별 파트 · 인터랙션 엔지니어링: AI가 쓰기 좋은 걸 만들게 하기 [선택]</h3><h4>쓰기 좋음도 병목이에요</h4><ul><li><a href="ixd-1.ko.html">돌아가긴 하는데요. 그래서요?</a></li></ul><h4>좋은 인터랙션을 알아보는 네 가지 손잡이</h4><ul><li><a href="ixd-2.ko.html">상태 3종 세트: 로딩, 빈 상태, 오류 상태</a></li><li><a href="ixd-3.ko.html">오류 방지와 가역성: 사용자가 겁내지 않고 누르게</a></li><li><a href="ixd-4.ko.html">흐름 절제: 단계가 늘수록 사람이 떨어져 나가요</a></li><li><a href="ixd-5.ko.html">관례: AI가 새로운 인터랙션을 만들지 않게 하세요</a></li></ul><h4>인터페이스 디테일</h4><ul><li><a href="ixd-6.ko.html">컨트롤을 잘 골랐나요: 라디오, 체크박스, 토글과 드롭다운</a></li><li><a href="ixd-7.ko.html">UI는 말한다: 사용자는 카피를 어떻게 읽나</a></li></ul><h4>인터랙션을 AI에게 번역하기</h4><ul><li><a href="ixd-8.ko.html">목표 지향: 기능 목록이 아니라 목표로 요구사항을 말하세요</a></li><li><a href="ixd-9.ko.html">상태 기계와 경계를 프롬프트에 넣기</a></li></ul><h4>특집 마무리</h4><ul><li><a href="ixd-final.ko.html">인터랙션 검수 체크리스트: 출시 전 두 번째 장</a></li></ul>
+<h3>특별 파트 · AI 제품 심리학: 사용자가 쓰기 좋다고 느끼게 하기 [선택]</h3><h4>체감 성능</h4><ul><li><a href="psy-1.ko.html">엔지니어링 지표는 통과했는데, 사용자는 왜 여전히 느리다고 할까요?</a></li></ul><h4>대기와 과정 설계</h4><ul><li><a href="psy-2.ko.html">대기의 심리학: 힘든 건 처음부터 그 5초가 아니었다</a></li><li><a href="psy-3.ko.html">노동 착각: AI가 노력을 보여주게 하라</a></li><li><a href="psy-4.ko.html">피크엔드 법칙: 사용자는 피크와 끝만 기억해요</a></li></ul><h4>신뢰와 방어</h4><ul><li><a href="psy-5.ko.html">신뢰 보정: 최고의 사용자는 반신반의하는 사람</a></li><li><a href="psy-9.ko.html">알고리즘 혐오: AI가 한 번 틀리면 영구 차단</a></li><li><a href="psy-6.ko.html">방어 심리: 사용자는 못 쓰는 게 아니라, 감히 못 쓰는 겁니다</a></li></ul><h4>멘탈 모델과 의인화</h4><ul><li><a href="psy-7.ko.html">멘탈 모델: 사용자가 잘못된 설명서를 집어 들었다</a></li><li><a href="psy-8.ko.html">의인화의 정도, 그리고 AI 사과의 예술</a></li></ul><h4>장기 사용</h4><ul><li><a href="psy-10.ko.html">허니문 절벽: 홍보가 올린 기대는 잔존으로 갚아요</a></li><li><a href="psy-11.ko.html">AI 라벨 할인: 같은 콘텐츠, AI라고 붙이면 값이 떨어져요</a></li><li><a href="psy-12.ko.html">인지 오프로딩: 쓰면서도 녹슬까 봐 두려운 사용자</a></li><li><a href="psy-13.ko.html">정서적 애착: 사용자가 제품에 빠진 뒤</a></li></ul><h4>결제와 가격</h4><ul><li><a href="psy-14.ko.html">결제 심리: 확률 상품에 돈을 쓸 때, 어디가 아픈가</a></li><li><a href="psy-15.ko.html">가격 심리: 앵커, 미끼, 체면 있는 가격 차별</a></li></ul><h4>피드백 디자인</h4><ul><li><a href="psy-16.ko.html">피드백 심리: 사용자는 왜 싫어요를 안 누르나</a></li></ul><h4>더 읽을거리</h4><ul><li><a href="psy-books.ko.html">아홉 권으로 이 장을 두껍게</a></li></ul><h4>특집 마무리</h4><ul><li><a href="psy-final.ko.html">마무리 · 열여섯 효과를 한 장으로, 출시 전 열네 질문까지</a></li></ul><h4>이렇게 당신을 테스트합니다</h4><ul><li><a href="psy-interview.ko.html">AI 제품 심리학 · 영혼을 겨누는 40가지 질문</a></li></ul>
+<h3>특별 파트 · Token 비용 엔지니어링: AI 앱의 비용 엔지니어링 [선택]</h3><h4>가격이 곧 아키텍처</h4><ul><li><a href="cost-1.ko.html">사용자와 맞서는 내기 같은 사업</a></li><li><a href="cost-2.ko.html">Token은 어떻게 세나: BPE와 숨은 Token 세금</a></li><li><a href="cost-3.ko.html">요금표 한눈에 보기와 세 가지 티어</a></li></ul><h4>구간 점프 함정 세 가지</h4><ul><li><a href="cost-4.ko.html">GLM의 짧은 출력 게임: 200 Token 절벽</a></li><li><a href="cost-5.ko.html">Qwen의 구간 탈출: 32k 레드라인</a></li><li><a href="cost-6.ko.html">이미지 Token: 픽셀도 세금을 내요</a></li></ul><h4>Agent 청구서</h4><ul><li><a href="cost-7.ko.html">입력 주도: 62:1 I/O Ratio</a></li><li><a href="cost-8.ko.html">Agent 비용 함정 네 가지와 서킷 브레이커</a></li></ul><h4>4계층 실전 최적화</h4><ul><li><a href="cost-9.ko.html">문법 계층: Prompt는 기계를 위해 쓰여요</a></li><li><a href="cost-10.ko.html">시맨틱 계층: 이중 증류</a></li><li><a href="cost-11.ko.html">아키텍처 계층: KV Cache 주의사항</a></li><li><a href="cost-12.ko.html">출력 계층: 모델의 입을 단속해요</a></li></ul><h4>특집 마무리</h4><ul><li><a href="cost-final.ko.html">연산력 시대의 미니멀리즘</a></li></ul>
+<h3>프로그래밍 기초 · 자료구조: AI 세계의 골격 [선택]</h3><h4>AI 시대에도 알아야 하는 이유</h4><ul><li><a href="ds-1.ko.html">벌써 2026인데, 왜 아직도 자료구조를 배워야 하나요?</a></li></ul><h4>선형 구조: 매일 쓰는 것들</h4><ul><li><a href="ds-2.ko.html">배열: 당신이 나눈 말 한마디가 그 안에 있어요</a></li><li><a href="ds-3.ko.html">스택: Cmd+Z와 「스택 오버플로」의 비밀</a></li><li><a href="ds-4.ko.html">큐: Agent 일은 줄 서서 해요</a></li></ul><h4>해시와 캐시: 공간으로 시간을 사다</h4><ul><li><a href="ds-5.ko.html">해시 테이블: 찾기가 말도 안 되게 빠른 이유</a></li><li><a href="ds-6.ko.html">캐시: AI 청구서의 보이지 않는 할인</a></li></ul><h4>트리와 그래프: AI의 홈그라운드</h4><ul><li><a href="ds-7.ko.html">트리: Coding Agent 눈에는 전부 이거예요</a></li><li><a href="ds-8.ko.html">그래프: 지식 그래프에서 멀티 Agent 협업까지</a></li></ul><h4>대규모 모델 속의 자료구조</h4><ul><li><a href="ds-9.ko.html">어휘 사전과 Trie: Tokenizer가 단어를 자르는 비밀</a></li><li><a href="ds-10.ko.html">벡터: RAG 검색은 「가장 가까운 이웃 찾기」예요</a></li></ul><h4>파트 요약</h4><ul><li><a href="ds-summary.ko.html">요약 · 여덟 가지 구조, 한 장의 결정 표</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="ds-build.ko.html">AI가 쓴 코드를 한 번 「검수」하세요</a></li></ul><h4>이렇게 당신을 테스트합니다</h4><ul><li><a href="ds-interview.ko.html">자료구조 · 핵심 질문 30제</a></li></ul>
+<h3>프로그래밍 기초 · 알고리즘: AI가 생각하는 방식 [선택]</h3><h4>복잡도: 이 코드, 쓸 만한가?</h4><ul><li><a href="algo-1.ko.html">Big-O: 코드가 얼마나 걸릴지 한눈에</a></li><li><a href="algo-2.ko.html">컨텍스트가 길수록 왜 비쌀까? O(n²) 청구서</a></li></ul><h4>탐색과 정렬</h4><ul><li><a href="algo-3.ko.html">이진 탐색: 숫자 맞히기 게임의 최적해</a></li><li><a href="algo-4.ko.html">정렬: 버블 정렬과 퀵 정렬 레이스</a></li><li><a href="algo-5.ko.html">AI 속 정렬의 진짜 모습: Rerank</a></li></ul><h4>재귀와 분할 정복</h4><ul><li><a href="algo-6.ko.html">재귀: 큰일을 같은 작은 일로 쪼개기</a></li><li><a href="algo-7.ko.html">분할 정복: 컨텍스트 압축의 알고리즘 원리</a></li></ul><h4>탐색과 의사결정</h4><ul><li><a href="algo-8.ko.html">BFS와 DFS: Agent가 코드베이스에서 파일을 찾는 법</a></li><li><a href="algo-9.ko.html">탐욕과 샘플링: AI가 단어를 고를 때의 두 성격</a></li><li><a href="algo-10.ko.html">Beam Search: 몇 수 더 보고 고르기</a></li></ul><h4>AI 시대의 알고리즘 학습관</h4><ul><li><a href="algo-11.ko.html">AI가 문제를 다 푸는데, 아직도 LeetCode를 풀어야 할까요?</a></li><li><a href="algo-12.ko.html">AI로 알고리즘 배우는 올바른 자세</a></li></ul><h4>파트 요약</h4><ul><li><a href="algo-summary.ko.html">요약 · 다섯 가지 알고리즘 사고 대조표</a></li></ul><h4>지금 할 수 있는 것</h4><ul><li><a href="algo-build.ko.html">AI가 쓴 코드에 복잡도 건강검진 한 번</a></li></ul><h4>이렇게 당신을 테스트합니다</h4><ul><li><a href="algo-interview.ko.html">알고리즘 · 반드시 답해야 할 30가지 질문</a></li></ul>
+<h3>6부 · Grok Build 해부: Rust로 작성된 프로덕션급 Coding Agent [선택]</h3><h4>시스템 맵</h4><ul><li><a href="12-1.ko.html">79개 Workspace 멤버가 어떻게 하나의 제품을 이루는가</a></li><li><a href="12-2.ko.html">Rust 기술 선택: 사실과 추론</a></li><li><a href="12-3.ko.html">실제 main()에서 첫 번째 샘플링까지</a></li></ul><h4>Agent 핵심 루프</h4><ul><li><a href="12-4.ko.html">Session Actor: 스레드, 상태와 취소 경계</a></li><li><a href="12-5.ko.html">Compaction: 85% 임계값과 선택적 two-pass</a></li><li><a href="12-6.ko.html">PromptContext: 검사 가능한 렌더링 입력</a></li></ul><h4>도구 시스템</h4><ul><li><a href="12-7.ko.html">프로세스 레벨 외부 Toolset Preset 레지스트리</a></li><li><a href="12-8.ko.html">ToolKind가 제공하는 기본 읽기 전용 시맨틱</a></li><li><a href="12-9.ko.html">구현 패밀리, 레지스트리와 동적 MCP</a></li><li><a href="12-10.ko.html">Canonical input은 안정적 투영이다</a></li></ul><h4>컨텍스트와 기억</h4><ul><li><a href="12-11.ko.html">추정, 백분율과 엄격한 임계값</a></li><li><a href="12-12.ko.html">파일 변경에서 하이브리드 정렬까지</a></li><li><a href="12-13.ko.html">Dream의 실제 메커니즘</a></li></ul><h4>서브 Agent와 다중 Agent</h4><ul><li><a href="12-14.ko.html">AgentDefinition과 Persona는 어떻게 병합되는가</a></li><li><a href="12-15.ko.html">서브 Agent의 4가지 격리 차원</a></li><li><a href="12-16.ko.html">다중 Agent의 조직 방식</a></li></ul><h4>권한, 샌드박스와 보안</h4><ul><li><a href="12-17.ko.html">5가지 샌드박스 Profile</a></li><li><a href="12-18.ko.html">도구 요청에서 제한된 실행까지</a></li><li><a href="12-19.ko.html">Hooks: 명시적 deny만 차단한다</a></li></ul><h4>MCP와 생태계</h4><ul><li><a href="12-20.ko.html">MCP 연결, 발견과 복구</a></li><li><a href="12-21.ko.html">Plugin Marketplace의 발견과 신뢰</a></li></ul><h4>소스코드를 넘어서</h4><ul><li><a href="12-22.ko.html">Grok Build와 Claude Code 근거 기반 대조</a></li><li><a href="12-23.ko.html">Grok Build 엔지니어링 복기와 증거 경계</a></li><li><a href="12-24.ko.html">Coding Agent 설계 워크벤치</a></li></ul><h4>이렇게 물어볼 것이다</h4><ul><li><a href="interview-6.ko.html">Grok Build 해부 · 30가지 핵심 질문</a></li></ul>
+<h3>특별 파트 · DeepSeek Harness 해부: 모든 것이 플러그인인 Agent 기반 [선택]</h3><h4>시스템 맵</h4><ul><li><a href="dsh-1.ko.html">모든 것이 플러그인: 공식 발표와 소스 대조</a></li><li><a href="dsh-6.ko.html">Profile / Bundle / Patch: 사용자가 제품을 어디까지 바꿀 수 있나</a></li></ul><h4>세션과 루프</h4><ul><li><a href="dsh-2.ko.html">Model-visible ⟺ logged: 눈앞에서 터지는 불변조건</a></li><li><a href="dsh-3.ko.html">followup / steer / inject: 이중 큐 Inbox</a></li><li><a href="dsh-7.ko.html">Esc 이후에 일어나는 일: 취소, 크래시 복구, 재진입</a></li><li><a href="dsh-8.ko.html">Goal: 메시지 출처가 곧 권한</a></li></ul><h4>컨텍스트 엔지니어링</h4><ul><li><a href="dsh-4.ko.html">Compaction 이중 경로와 replaceGeneration</a></li><li><a href="dsh-9.ko.html">Token 계측: 결정은 리플레이, 표시는 프로젝션</a></li><li><a href="dsh-10.ko.html">Spill: 도구 출력이 너무 클 때</a></li><li><a href="dsh-11.ko.html">세션 검색과 교차 세션 인용</a></li></ul><h4>도구 시스템</h4><ul><li><a href="dsh-12.ko.html">도구 실행 파이프라인: 3단 폭포와 단조 Guard</a></li><li><a href="dsh-13.ko.html">도구 출력 계약: 값과 표시 분리</a></li><li><a href="dsh-14.ko.html">파일 편집 공학: 읽은 뒤에 쓰기</a></li><li><a href="dsh-17.ko.html">DSH만의 도구 면: terminal / lsp / jobs</a></li></ul><h4>승인과 샌드박스</h4><ul><li><a href="dsh-15.ko.html">승인과 권한: 노브 두 개, 드롭다운 하나</a></li><li><a href="dsh-16.ko.html">샌드박스: seatbelt에서 실행 세계로</a></li></ul><h4>Code Mode</h4><ul><li><a href="dsh-5.ko.html">Code Mode: 코드 한 편이 여러 툴 라운드를 대체</a></li></ul><h4>오케스트레이션과 서브 Agent</h4><ul><li><a href="dsh-18.ko.html">Subagent는 seam: 프로세스 안에서 Claude Code 위임까지</a></li><li><a href="dsh-19.ko.html">workflow / schedule / plan / todo: 오케스트레이션 원어의 취사선택</a></li><li><a href="dsh-20.ko.html">Skill, Preset, 그리고 자기 수정</a></li></ul><h4>모델과 외부 연동</h4><ul><li><a href="dsh-21.ko.html">MCP와 Extensions: 외부 도구 연동의 두 길</a></li><li><a href="dsh-22.ko.html">LLM 어댑터 계층: 단일 시도, 명시적 재시도, 이중 스트림 영속화</a></li><li><a href="dsh-26.ko.html">비결정적 시스템 테스트하기</a></li></ul><h4>영속화와 인프라</h4><ul><li><a href="dsh-23.ko.html">영속화 거버넌스: 버전, fork 경계, 해석 거부</a></li><li><a href="dsh-24.ko.html">자격증명, 설정, 저장, 텔레메트리</a></li><li><a href="dsh-25.ko.html">다중 진입과 Typert: 커널 하나, 얼굴 다섯</a></li></ul><h4>엔지니어링 방법론</h4><ul><li><a href="dsh-27.ko.html">Agent Notes와 AGENTS.md: AI로 AI를 만드는 규율</a></li><li><a href="dsh-28.ko.html">KV Cache는 인터페이스다</a></li></ul><h4>소스 너머</h4><ul><li><a href="dsh-29.ko.html">종장: 다섯 가지 공학관, 무엇을 베낄까</a></li></ul>
+<h3>특별 파트 · 오픈소스, 증류와 로컬 배포 [선택]</h3><h4>오픈소스는 무엇을 여는 것인가</h4><ul><li><a href="oss-1.ko.html">가중치란 무엇인가: 모델의 실력 전부</a></li><li><a href="oss-2.ko.html">진짜 오픈소스 vs 가짜 오픈소스: 라이선스를 읽어내는 법</a></li><li><a href="oss-3.ko.html">오픈소스는 하나의 사업이다: 각 업체가 노리는 것</a></li></ul><h4>대규모 모델을 작게 만드는 법</h4><ul><li><a href="oss-4.ko.html">창발: 능력은 왜 갑자기 나타나는가</a></li><li><a href="oss-5.ko.html">모델을 왜 작게 만드는가</a></li><li><a href="oss-6.ko.html">증류는 어떻게 하는가: 교사에서 학생으로</a></li><li><a href="oss-7.ko.html">증류의 대가: 모델들이 점점 서로 닮아간다</a></li></ul><h4>내 기기에서 직접 돌려보기</h4><ul><li><a href="oss-8.ko.html">내 컴퓨터는 얼마나 큰 모델을 돌릴 수 있나</a></li><li><a href="oss-9.ko.html">Ollama와 LM Studio 시작하기</a></li></ul>
+<h3>자가 테스트 센터 · 7개 파트 자가 테스트 · 350문제 [선택]</h3><h4>이 7세트 시험지 사용법</h4><ul><li><a href="exam.ko.html">자가 테스트 센터 · 7세트 파트별 시험</a></li></ul><h4>기초와 Harness</h4><ul><li><a href="exam-1.ko.html">대규모 모델 기초 · 파트 테스트</a></li><li><a href="exam-2.ko.html">AI Harness · 파트 테스트</a></li></ul><h4>실전과 엔지니어링 설계</h4><ul><li><a href="exam-3.ko.html">실전 · Demo에서 제품으로 · 파트 테스트</a></li><li><a href="exam-4.ko.html">AI 엔지니어링 설계 패턴 · 파트 테스트</a></li></ul><h4>프론티어, 소스코드와 방법론</h4><ul><li><a href="exam-5.ko.html">Harness와 자기 개선 · 파트 테스트</a></li><li><a href="exam-6.ko.html">Grok Build 해부 · 파트 테스트</a></li><li><a href="exam-7.ko.html">Vibe Coding 방법론 · 파트 테스트</a></li></ul><h4>전 과정 완료 후 도전</h4><ul><li><a href="exam-all.ko.html">전체 종합시험 · 7장에서 35문제</a></li></ul>
+<h3>보너스 · 1인 회사 OPC [선택]</h3><h4>권리 확보의 기초</h4><ul><li><a href="opc-1.ko.html">여섯 가지 무기: 자산마다 맞는 자물쇠</a></li><li><a href="opc-2.ko.html">권리 확보는 빠를수록: 일찍 하면 투자, 늦게 하면 손실</a></li></ul><h4>상표와 도메인</h4><ul><li><a href="opc-3.ko.html">상표 하나로 부족해요: 35·42·41류를 함께</a></li><li><a href="opc-4.ko.html">거절 통지 이후: 앞길을 막는 상표를 치워요</a></li><li><a href="opc-5.ko.html">도메인을 전부: 10만 위안 호가를 5천으로</a></li></ul><h4>코드·콘텐츠·기술</h4><ul><li><a href="opc-6.ko.html">소프트저작권과 비안: 권리는 자동 발생, 증거는 직접</a></li><li><a href="opc-7.ko.html">특허냐 영업비밀이냐: 먼저 출원, 그다음 공개</a></li></ul><h4>주체와 오픈 컴플라이언스</h4><ul><li><a href="opc-8.ko.html">ICP 비안은 기초, ICP 허가증은 유료 영업 면허</a></li><li><a href="opc-9.ko.html">등록자본은 함부로 쓰지 마세요: 5년 안에 실납해야 해요</a></li></ul><h4>파트너십과 지분</h4><ul><li><a href="opc-10.ko.html">파트너는 보완이어야: 능력이 겹치면 같이 하지 마세요</a></li><li><a href="opc-11.ko.html">셋이 각 1/3은 가장 비싼 공평</a></li><li><a href="opc-12.ko.html">지분은 감으로 나누지 마세요: 다섯 차원으로 계산</a></li><li><a href="opc-13.ko.html">먼저 명의신탁 계약을, 성숙한 뒤에 공상 등기</a></li></ul><h4>전략과 마무리</h4><ul><li><a href="opc-14.ko.html">서버 위치는 중요하지 않아요, 사용자가 어디에 있는지가 핵심</a></li><li><a href="opc-15.ko.html">대기업이 거들떠보지 않는 롱테일이, 1인에게는 기회</a></li><li><a href="opc-final.ko.html">새 창업 공식: 먼저 살 사람을 찾고, 그다음 AI로 만드세요</a></li></ul>
+<h3>보너스 · 검색되기: SEO와 GEO</h3><h4>먼저 발견된다는 것부터 짚기 [추천]</h4><ul><li><a href="seo-1.ko.html">만들었는데, 왜 아무도 안 올까요</a></li></ul><h4>두 개의 전장 [추천]</h4><ul><li><a href="seo-2.ko.html">SEO 최소 실행 체크리스트: 크롤·이해·색인</a></li><li><a href="seo-3.ko.html">GEO: AI 엔진이 당신을 인용하게 만들기</a></li></ul><h4>실제 사례 하나 분해하기 [선택]</h4><ul><li><a href="seo-4.ko.html">이 사이트 분해: Google 색인 693페이지, Bing은 50페이지뿐</a></li></ul><h4>우선순위와 마무리 [선택]</h4><ul><li><a href="seo-5.ko.html">혼자일 때의 우선순위: 검색되는 질문부터 쓰세요</a></li><li><a href="seo-final.ko.html">검색되기 검수 체크리스트: 출시 전에 한 번 더</a></li></ul>
+<h3>보너스 · 레이쥔 창업 수업 [선택]</h3><h4>창업자의 자기 수양</h4><ul><li><a href="lei-1.ko.html">누가 창업에 적합한가: 근거 없는 자신감</a></li><li><a href="lei-2.ko.html">심리 준비: 첫날부터 죽는 법을 생각하라</a></li></ul><h4>방향과 출발점</h4><ul><li><a href="lei-3.ko.html">방향 선택: Go Big Market</a></li><li><a href="lei-4.ko.html">작명: 출발선에서 이기기</a></li></ul><h4>제품과 입소문</h4><ul><li><a href="lei-5.ko.html">인터넷 7자 결</a></li><li><a href="lei-6.ko.html">입소문의 본질은 기대 초과</a></li></ul><h4>자금 조달과 투자</h4><ul><li><a href="lei-7.ko.html">첫 돈: 주변 사람부터 시작</a></li><li><a href="lei-8.ko.html">투자 유치 타이밍: 돈이 있어야 돈을 모을 수 있다</a></li><li><a href="lei-9.ko.html">밸류에이션의 기술: 투자 유치는 확신을 파는 것</a></li></ul><h4>지분과 공동 창업자</h4><ul><li><a href="lei-10.ko.html">지분은 퍼즐이다: 균등 분배 금지</a></li><li><a href="lei-11.ko.html">공동 창업자: 먼저 꿈을 나누고, 그 다음 지분</a></li></ul><h4>경영 기본기</h4><ul><li><a href="lei-12.ko.html">현금 흐름과 보상 패키지</a></li></ul><h4>전문 마무리</h4><ul><li><a href="lei-final.ko.html">AI 시대 1인 기업에 보내는 편지</a></li><li><a href="lei-test.ko.html">당신의 AI 창업 성공률을 테스트하라</a></li></ul>
+</noscript></nav>
     <div class="sidebar-qr">
       <div class="sidebar-qr-info">
         <div class="sidebar-qr-title"><b>WaytoAIC</b> · AI 커머스</div>
@@ -805,6 +864,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 <div class="share-toast" id="shareToast"></div>
 
 <script src="course-data.ko.js?v=20260808b"></script>
+<script src="course-priority.js?v=20261222"></script>
 <script src="auth.js?v=20261105"></script>
 <script>
 (function(){
@@ -858,20 +918,39 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 
   var navTree = document.getElementById('navTree');
 
+  /* ── 必学 / 建议 / 选修三档（维正 2026-09-10）──
+     目录结构不动：档位由 course-priority.js 写在数据上，这里只管显示。
+     整章同一档只标篇章头，里面有不同档的才逐个主题标。
+     选修篇章默认收起；主进度只算必学，结课横幅和证书仍按全站。 */
+  var PR_LABEL = { must:'필수', should:'추천', opt:'선택', all:'전체' };
+  var collapsedParts = {};
+  window.COURSE.parts.forEach(function(p){ if(p.priority === 'opt') collapsedParts[p.id] = true; });
+  var mustOnly = false;
+  try{ mustOnly = localStorage.getItem('wa_must_only') === '1'; }catch(e){}
+  var activeFile = '';   // 正在看的那节：开着「只看必学」时，不是必学也留在目录里
+  /* 档位没取到就全算必学，等于没分档 */
+  function isMust(l){ return (l.priority || 'must') === 'must'; }
+  function prTag(p){ return p ? '<span class="pr-tag pr-'+p+'">'+PR_LABEL[p]+'</span>' : ''; }
+  function isMixed(box, items){ return items.some(function(x){ return x.priority !== box.priority; }); }
+  var CARET = '<span class="caret"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>';
+
   function buildTree(){
     var html = '';
     window.COURSE.parts.forEach(function(part){
-      html += '<div class="part-divider">'
+      var partMixed = isMixed(part, part.topics);
+      html += '<div class="part-divider" data-part="'+part.id+'" role="button" tabindex="0">'
             + '<div class="part-bar" style="background:'+part.color+'"></div>'
             + '<div class="part-info">'
-            + '<div class="part-num" style="color:'+part.color+'">'+part.num+'</div>'
+            + '<div class="part-num" style="color:'+part.color+'">'+part.num+prTag(part.priority)+'</div>'
             + '<div class="part-name">'+part.title+'</div>'
-            + '</div></div>';
+            + '</div>'+CARET+'</div>';
       part.topics.forEach(function(topic){
+        var topicMixed = isMixed(topic, topic.lessons);
         html += '<div class="topic-block collapsed" data-topic="'+topic.id+'">';
         html += '<div class="topic-head">'
-              + '<span class="caret"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>'
+              + CARET
               + '<span class="ttitle">'+topic.title+'</span>'
+              + (partMixed ? prTag(topic.priority) : '')
               + '<span class="tcount">'+topic.lessons.length+'</span>'
               + '</div>';
         html += '<div class="lesson-list">';
@@ -879,6 +958,7 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
           html += '<a class="lesson-item" data-file="'+ls.file+'" href="#'+encodeURIComponent(ls.file)+'">'
                + '<span class="check"></span>'
                + '<span class="ltitle">'+ls.title+'</span>'
+               + (topicMixed ? prTag(ls.priority) : '')
                + '<span class="hit-tag">'+HIT_TAG_TEXT+'</span></a>';
         });
         html += '</div></div>';
@@ -890,6 +970,17 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       el.title = el.textContent;
     });
 
+    navTree.querySelectorAll('.part-divider').forEach(function(d){
+      function flip(){
+        if(searchQ) return;   // 搜索时一律展开，这时收起看不出变化
+        collapsedParts[d.dataset.part] = !collapsedParts[d.dataset.part];
+        applySearch();
+      }
+      d.addEventListener('click', flip);
+      d.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); flip(); }
+      });
+    });
     navTree.querySelectorAll('.topic-head').forEach(function(h){
       h.addEventListener('click', function(){
         h.parentElement.classList.toggle('collapsed');
@@ -899,10 +990,24 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
 
   function refreshProgress(){
     var total = FLAT.length;
-    var done = 0;
-    FLAT.forEach(function(l){ if(progress[l.file]) done++; });
-    document.getElementById('progText').textContent = done + ' / ' + total;
-    document.getElementById('progBar').style.width = (total ? (done/total*100) : 0) + '%';
+    var done = 0, mustTotal = 0, mustDone = 0, byPart = {};
+    FLAT.forEach(function(l){
+      var ok = progress[l.file] ? 1 : 0;
+      done += ok;
+      if(!isMust(l)) return;
+      var b = byPart[l.partId] || (byPart[l.partId] = {n:0, d:0});
+      b.n++; b.d += ok;
+      mustTotal++; mustDone += ok;
+    });
+    /* 主进度只算必学，全站进度放在悬停提示里；下面的证书和结课横幅仍按全站 */
+    var pt = document.getElementById('progText'), bar = document.getElementById('progBar');
+    pt.textContent = PR_LABEL.must + ' ' + mustDone + ' / ' + mustTotal;
+    pt.title = bar.parentElement.title = PR_LABEL.all + ' ' + done + ' / ' + total;
+    bar.style.width = (mustTotal ? (mustDone/mustTotal*100) : 0) + '%';
+    navTree.querySelectorAll('.part-divider').forEach(function(d){
+      var b = byPart[d.dataset.part], tag = d.querySelector('.pr-must');
+      if(b && tag) tag.textContent = PR_LABEL.must + ' ' + b.d + '/' + b.n;
+    });
     var allDone = total > 0 && done >= total;
     var certLink = document.getElementById('certLink');
     if(certLink) certLink.classList.toggle('show', allDone);
@@ -1004,7 +1109,9 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   function doLoadLesson(f, L){
     var _wm = document.getElementById('waLoginMask'); if(_wm) _wm.remove();
     var _tk = PART_TRACK[L.partId] || 'base';
-    if(_tk !== curTrack) switchTrack(_tk);
+    activeFile = L.file;
+    collapsedParts[L.partId] = false;   // 直达收起的篇章：先展开，不然目录里找不到正在看的这节
+    if(_tk !== curTrack) switchTrack(_tk); else applySearch();
     var koFile = L.file.replace(/\.html$/, '.ko.html');
     iframe.src = koFile + (koFile.indexOf('?')>=0 ? '&' : '?') + 'embed=1';
 
@@ -1171,6 +1278,8 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
         /* 双轨：无搜索词时只显示当前轨；有搜索词时跨轨命中 */
         var trackOk = !!q || !L || (PART_TRACK[L.partId] || 'base') === curTrack;
         var hit = (titleHit || bodyHit) && trackOk;
+        /* 只看必学：搜索时不限，正在看的那节始终留着 */
+        if(!q && mustOnly && L && !isMust(L) && file !== activeFile) hit = false;
         item.style.display = hit ? '' : 'none';
         item.classList.toggle('body-hit', bodyHit);
         if(hit) any = true;
@@ -1179,14 +1288,18 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
       if(q && any) block.classList.remove('collapsed');
     });
     navTree.querySelectorAll('.part-divider').forEach(function(d){
+      var shut = !q && !!collapsedParts[d.dataset.part];   // 收起只藏主题、留篇章头；搜索时不管收没收起
       var next = d.nextElementSibling;
       var anyVisible = false;
       while(next && !next.classList.contains('part-divider')){
         if(next.classList.contains('topic-block') && next.style.display !== 'none') anyVisible = true;
+        next.classList.toggle('part-shut', shut);
         next = next.nextElementSibling;
       }
       /* 双轨后：无论有无搜索词，没有可见主题块的篇章头都藏（轨道过滤也走这条） */
       d.style.display = anyVisible ? '' : 'none';
+      d.classList.toggle('part-shut', shut);
+      d.setAttribute('aria-expanded', String(!shut));
     });
   }
 
@@ -1342,8 +1455,8 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
   var PART_TRACK = {};
   window.COURSE.parts.forEach(function(p){ PART_TRACK[p.id] = p.track || 'base'; });
   var hasAic = window.COURSE.parts.some(function(p){ return (p.track||'base') === 'aic'; });
-  var curTrack = 'base';
-  try{ curTrack = localStorage.getItem('wa_track') || window.COURSE_DEFAULT_TRACK || 'base'; }catch(e){}
+  var curTrack = window.COURSE_DEFAULT_TRACK || 'base';
+  try{ curTrack = localStorage.getItem('wa_track') || curTrack; }catch(e){}
   if(curTrack !== 'base' && !hasAic) curTrack = 'base';
 
   function switchTrack(t){
@@ -1379,6 +1492,13 @@ body.alice-side-on .finish-banner{background-color:var(--bg);}
     sw.parentNode.insertBefore(bar, sw);
     applySearch();
   })();
+  var mustBox = document.getElementById('mustOnly');
+  mustBox.checked = mustOnly;
+  mustBox.addEventListener('change', function(){
+    mustOnly = mustBox.checked;
+    try{ localStorage.setItem('wa_must_only', mustOnly ? '1' : '0'); }catch(e){}
+    applySearch();
+  });
   refreshProgress();
   loadLesson(currentFile());
 
