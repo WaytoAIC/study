@@ -7,12 +7,14 @@
  *   · 首页和每节课都是三语一组，互为 xhtml:link alternate，x-default 指中文
  *   · lastmod 取页头 JSON-LD 的 dateModified（没有就不写），保证同一份仓库跑几遍结果都一样
  * llms.txt：篇章 → 主题 → 课节链接清单，按「WaytoAIC 原创 / 原作·洛小山」两组署名。
+ * 最后带着跑 build-home.mjs：三语首页 HTML 里的课程地图也来自同一份课程数据，一起更新免得漏跑。
  * 用法：node scripts/build-sitemap.mjs（upstream-sync.sh 在 seo_heads.py 之后调用）
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { buildHome } from './build-home.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SLIDES = path.join(ROOT, 'slides');
@@ -118,4 +120,6 @@ const llms = [
 ];
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llms.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n');
 
-console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 已更新`);
+const homes = buildHome();
+
+console.log(`build-sitemap: sitemap.xml ${n} 个 URL（${pages.size} 节课），llms.txt 已更新，首页${homes.length ? '改动 ' + homes.join(' ') : '无改动'}`);
