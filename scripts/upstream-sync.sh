@@ -18,16 +18,17 @@ git merge upstream/main --no-commit --no-ff || true
 OURS="README.md index.html robots.txt slides/index.html slides/ask-alice.js slides/auth.js slides/i18n.js slides/nav-inject.js slides/paywall.js slides/track.js slides/watermark.js slides/lesson.js slides/certificate.html slides/home.html slides/home.en.html slides/home.ko.html slides/locked.html slides/locked.en.html slides/locked.ko.html slides/learn.html slides/learn.en.html slides/learn.ko.html"
 for f in $OURS; do git ls-files --error-unmatch "$f" >/dev/null 2>&1 && git checkout HEAD -- "$f" && git add "$f"; done
 # 内容层冲突一律取上游：课页 <head> 被 seo_heads.py 改过，上游一改同页就会撞；取上游后下面重打页头补丁即可
-THEIRS=$(git diff --name-only --diff-filter=U | grep -E '^slides/(exam-|course-data|[^/]+\.html$)' || true)
-[ -n "$THEIRS" ] && { echo "$THEIRS" | xargs git checkout --theirs -- ; echo "$THEIRS" | xargs git add -- ; }
+# 这张名单和下面那张都用 NUL 隔开，git 也照原样认名字：带空格、中文、星号的文件名不会拆错，也不牵连别的文件
+TAKE=$(mktemp); DROP=$(mktemp); page='^slides/(exam-|course-data|[^/]+\.html$)'
+git diff -z --name-only --diff-filter=U | while IFS= read -r -d '' f; do if [[ $f =~ $page ]]; then printf '%s\0' "$f"; fi; done > "$TAKE"
+[ -s "$TAKE" ] && { xargs -0 git --literal-pathspecs checkout --theirs -- < "$TAKE"; xargs -0 git --literal-pathspecs add -- < "$TAKE"; }
 # 剔除不要的上游文件。放在查冲突之前：我们没收、上游又改过的文件，合并时会算成冲突
-DROP=$(mktemp)   # 文件名之间用 NUL 隔开，带空格的也不会拆错
 git ls-files -z --cached -- 'slides/*.tw.html' 'slides/*.hk.html' 'slides/*.tw.js' 'slides/*.hk.js' 'slides/elder*' \
   'slides/certificate.en.html' 'slides/certificate.ko.html' 'slides/playground/*' 'slides/redesign-preview.html' > "$DROP"
 # 这两个目录只剔上游带来的；我们自己提交过的留着
 git ls-files -z --cached -- 'tools/*' 'docs/seo-geo/*' | while IFS= read -r -d '' f; do git cat-file -e "HEAD:$f" 2>/dev/null || printf '%s\0' "$f"; done >> "$DROP"
-[ -s "$DROP" ] && { xargs -0 git rm -q --cached --ignore-unmatch -- < "$DROP"; xargs -0 rm -f -- < "$DROP"; }
-rm -f "$DROP"
+[ -s "$DROP" ] && { xargs -0 git --literal-pathspecs rm -q --cached --ignore-unmatch -- < "$DROP"; xargs -0 rm -f -- < "$DROP"; }
+rm -f "$TAKE" "$DROP"
 [ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "仍有未处理冲突："; git diff --name-only --diff-filter=U; exit 1; }
 
 python3 - << 'PY'

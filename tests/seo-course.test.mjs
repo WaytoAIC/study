@@ -79,13 +79,14 @@ test('同名不同课的 6 页，中文和英韩互不声明译文；英韩之�
 test('站点地图认译文声明：换个属性顺序也认得，注释掉的、不是译文的、网址或语言不对的都不算', () => {
   const src = read('scripts/build-sitemap.mjs'), url = 'https://study.waytoaic.com/slides/x.en.html', ok = `<link rel="alternate" hreflang="en" href="${url}">`;
   const declares = html => vm.runInNewContext(src.slice(src.indexOf('const attr ='), src.indexOf('const indexable')) + ';declares("x.html", "en", "x.en.html")', { head: () => html, HREFLANG: { en: 'en' }, SITE: 'https://study.waytoaic.com' });
-  assert.deepEqual([ok, `<link href="${url}" hreflang="en" rel="alternate">`, `<!-- ${ok} -->`, ok.replace('alternate', 'canonical'), ok.replace('x.en', 'y.en'), ok.replace('="en"', '="ko"')].map(declares), [true, true, false, false, false, false]);
+  assert.deepEqual([ok, `<link href="${url}" hreflang="en" rel="alternate">`, `<!-- ${ok} -->`, ok.replace('alternate', 'canonical'), ok.replace('x.en', 'y.en'), ok.replace('="en"', '="ko"'),
+    `<LINK REL = 'alternate' hreflang='en' href='${url}'>`].map(declares), [true, true, false, false, false, false, true]);
 });
 
 test('英文、韩文旧课之间的链接留在本语言，不跳到已经换掉的中文课', () => {
   for (const lang of ['en', 'ko']) for (const file of OLD_SEO)
     assert.deepEqual([...read('slides/' + named(file, lang)).split('</head>')[1].matchAll(/href="([^"#?]+)/g)]
-      .map(m => new URL(m[1], 'https://study.waytoaic.com/slides/').pathname).filter(p => /^\/slides\/(seo|geo)-[^.]+(\.html)?$/.test(p)), [], named(file, lang));
+      .map(m => new URL(m[1], 'https://study.waytoaic.com/slides/').href).filter(u => /\/slides\/(seo|geo)-/.test(u) && !OLD_SEO.some(f => u === `https://study.waytoaic.com/slides/${named(f, lang)}`)), [], named(file, lang));
 });
 
 test('全章目录页列的课和目录一样；18 讲都能回到它；两张辅助页有本站顶栏和备案号', () => {
@@ -112,7 +113,7 @@ test('本章目录页有「交给 Agent」：不跑脚本也读得到，四段�
   assert.deepEqual(has('基础工作单'), seo('zh').slice(0, 4));
   for (const word of ['把这一讲用到自己的业务', '本节交付', '基础工作单', '整理补充']) assert.ok(prompt.includes(`「${word}」`), word);
   // 新 Agent 实测时卡过的几处：没有网址、没有「整理补充」、材料不全、没改过东西
-  for (const words of ['没有网址就列出手上的材料', '有「整理补充」的一起读', '写明缺什么、要找谁拿', '没改的写明没改']) assert.ok(prompt.includes(words), words);
+  for (const words of ['没有网址就列出手上的材料', '有「整理补充」的一起读', '写明缺什么、要找谁拿', '没改的写明没改', '在真实网站上提交表单', '收不回来的事']) assert.ok(prompt.includes(words), words);
 });
 
 test('配图索引分得清哪些是原图、哪些是课程新生成的；全章目录页写的配图处数是真的', () => {
@@ -139,6 +140,7 @@ test('练习工具：改了输入，旧结果就清掉；清单勾选记录，�
   const box = open('/slides/seo-final.html');
   form.fire('submit'); assert.match(out.textContent, /^确认收入减直接成本：70\.00\n再减未重复计算的时间机会成本：50\.00/);
   fields[0].value = '200'; form.fire('input'); assert.equal(out.textContent, '填写后点一下');
+  fields[2].value = fields[3].value = '1e200'; form.fire('submit'); assert.match(out.textContent, /^数字太大/);
   box.checked = true; box.fire('change');
   assert.equal(open('/slides/seo-final').checked, true);
 });

@@ -564,7 +564,9 @@
     if (!box || !frame) return;
     box.addEventListener('click', function () {
       var find = function (file) { return (window.COURSE_FLAT || []).filter(function (l) { return l.file === file; })[0]; };
-      var lesson = find(decodeURIComponent(location.hash.slice(1)).trim()) || find(baseFile((frame.getAttribute('src') || '').split('?')[0]));
+      var hash = location.hash.slice(1);
+      try { hash = decodeURIComponent(hash); } catch (e) { /* 网址里的 % 写坏了，就按框里那节课算 */ }
+      var lesson = find(hash.trim()) || find(baseFile((frame.getAttribute('src') || '').split('?')[0]));
       var apart = !!lesson && /^p-(seo$|aic-)/.test(lesson.partId);
       box.querySelectorAll('a').forEach(function (a) {
         var id = (/\.(en|ko)\.html/.exec(a.getAttribute('href')) || ['', 'zh'])[1];

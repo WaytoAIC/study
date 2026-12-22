@@ -54,6 +54,7 @@
         }
         var contribution = Number(data.revenue) - Number(data.cash_cost);
         var adjusted = contribution - Number(data.hours) * Number(data.hourly);
+        if (!Number.isFinite(adjusted)) { out.textContent = '数字太大，算不出来。请检查单位和位数。'; return; }
         out.textContent = '确认收入减直接成本：' + contribution.toFixed(2) + '\n再减未重复计算的时间机会成本：' + adjusted.toFixed(2) + '\n\n仅是输入情景下的简化差额。未完整核算税费、折旧、跨期投入或现金流，不是利润承诺。';
       } else {
         var fields = form.querySelectorAll('[name]');

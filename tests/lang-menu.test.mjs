@@ -134,4 +134,5 @@ test('阅读页的语言按钮看的是要读哪一节：框里还是上一节�
   assert.deepEqual(go('', 'aic-listing-1.html'), home);
   assert.deepEqual(go('', 'zero-0.html'), ['learn.en.html English', 'learn.ko.html 한국어']);
   assert.deepEqual(readerMenu('learn.en.html').go('', 'seo-1.en.html'), ['home.html 中文 (首页)', 'learn.ko.html 한국어']);
+  assert.deepEqual(go('%', 'seo-1.html'), home, '网址里的 % 写坏了，按框里那节课算');
 });

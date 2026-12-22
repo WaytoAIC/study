@@ -64,7 +64,7 @@ function sync(t, { base = {}, upstream = {}, ours = {} }) {
   if (Object.keys(upstream).length) commit(up, upstream, '上游有更新');
 
   const run = spawnSync('bash', ['scripts/upstream-sync.sh'], { cwd: site, env, encoding: 'utf8' });
-  return { ...run, tip: git(up, 'rev-parse', '--short', 'HEAD'), out: f => readFileSync(path.join(site, f), 'utf8') };
+  return { ...run, tip: git(up, 'rev-parse', '--short', 'HEAD'), out: f => readFileSync(path.join(site, f), 'utf8'), staged: f => git(site, 'show', ':' + f) };
 }
 
 function catalog(source) {
@@ -107,6 +107,16 @@ test('我们没收的文件，上游后来又改了，同步不会卡住；我�
   assert.equal(r.status, 0, r.stdout + r.stderr);
   for (const f of ['tools/ours.sh', 'c.py', 'tools/b']) assert.equal(r.out(f), 'ours', f);   // 带空格的名字不能拆成两个，错删别的文件
   for (const f of Object.keys(skipped)) assert.throws(() => r.out(f), { code: 'ENOENT' }, f);
+});
+
+test('文件名带星号的，只剔它自己；两边都改过的课页取上游的，名字带空格、中文也一样', t => {
+  const r = sync(t, {
+    base: { 'slides/课 一.html': '原来\n' }, ours: { 'tools/ours.sh': 'ours', 'slides/课 一.html': '我们改的\n' }, upstream: { 'tools/o*.sh': 'x', 'slides/课 一.html': '上游改的\n' },
+  });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(r.staged('tools/ours.sh'), 'ours', '还在要提交的内容里');
+  assert.throws(() => r.out('tools/o*.sh'), { code: 'ENOENT' });
+  assert.equal(r.staged('slides/课 一.html'), '上游改的');
 });
 
 test('上游没改到同一处：电商篇章不会插两遍', t => {
