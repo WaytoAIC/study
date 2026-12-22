@@ -273,7 +273,7 @@ test('关掉脚本时抽屉打不开，目录要直接铺在正文位置：手�
 });
 
 /* 上游的中文目录里《AI 教我学习》还是旧课名，同步时要是取了上游整份，课名、分组、顺序会被悄悄改回去 */
-test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名就是课页的标题', () => {
+test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按顺序，课名和简介就是课页的标题和一句话速览', () => {
   const PARTS = { 'p-learn': [2, 3, 3, 3], 'p-codex': [5, 4, 3, 5, 3, 3, 4, 3, 2] };   // 每组几节
   for (const lang of Object.keys(LANGS)) {
     const { parts } = reader(lang);
@@ -285,19 +285,19 @@ test('《AI 教我学习》《解剖 OpenAI Codex》：一节不多不少、按�
       assert.deepEqual(lessons.map(l => l.file), lessons.map((_, i) => id === 'p-learn' ? `learn-${i + 1}.html` : `codex-${String(i + 1).padStart(2, '0')}.html`), `${lang} ${id} 顺序`);
       for (const l of lessons) {
         const page = l.file.replace('.html', lang === 'zh' ? '.html' : `.${lang}.html`);
-        const [h1] = createDocument(read('slides/' + page)).querySelectorAll('h1');
-        assert.equal(l.title, h1.textContent.replace(/\s+/g, ' ').trim(), page);
+        const doc = createDocument(read('slides/' + page)), text = q => doc.querySelectorAll(q)[0].textContent.replace(/\s+/g, ' ').trim();
+        assert.equal(l.title, text('h1'), page);
+        assert.equal(l.desc, text('.xa-tldr p'), page);
       }
     }
   }
 });
 
 /* 单独打开课页时，底部的上一节、下一节按 nav-inject.js 的顺序表走，和目录是两份，改了一份容易忘另一份 */
-test('底部上一节、下一节的先后跟目录一致；目录里的原课都接得上', () => {
+test('底部上一节、下一节一节挨一节，先后跟目录一样；目录里的原课都接得上', () => {
   const src = read('slides/nav-inject.js').match(/const SLIDE_ORDER = (\[\n[\s\S]*?\n\]);/)[1];
-  const order = [...vm.runInNewContext(src)].map(x => x.file), at = new Map(order.map((f, i) => [f, i]));
-  assert.equal(at.size, order.length, '顺序表里有重复');
+  const order = [...vm.runInNewContext(src)].map(x => x.file);
   const base = [...reader('zh').parts].filter(p => (p.track || 'base') === 'base').flatMap(p => [...p.topics].flatMap(t => [...t.lessons].map(l => l.file)));
-  assert.deepEqual(base.filter(f => !at.has(f)), [], '顺序表里缺的课');
-  assert.deepEqual([...base].sort((a, b) => at.get(a) - at.get(b)), base, '先后');
+  assert.deepEqual(order.filter(f => base.includes(f)), base, '缺课、重复或先后不对');
+  assert.deepEqual(order.filter(f => !base.includes(f)), ['llm-story.html'], '目录外的页只有这一张；多出来的会插在两节课中间');
 });
