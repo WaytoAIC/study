@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
-// `node --test tests/` 只跑 index.js 里登记的文件，新加的忘了登记，就一条不跑、照样报全过。
-// 自动检查（.github/workflows/check.yml）先单独跑这个文件，所以它自己没登记也查得出来。
+// `node --test tests/` 只跑 index.js 里登记的文件，新加的忘了登记就悄悄不跑，照样报全过。
+// 自动检查（.github/workflows/check.yml）会先单独跑这个文件，登记表被清空、它自己没登记也查得出来。
 const dir = new URL('./', import.meta.url);
 
 test('tests/ 下每个测试文件都登记进了 index.js', () => {
