@@ -20,8 +20,8 @@ const PAGES = process.env.OVERLAP === 'all'
   ? readdirSync(slides).filter(f => f.endsWith('.html') && /<script[^>]*src="nav-inject\.js/.test(readFileSync(new URL(f, slides), 'utf8')))
   : SAMPLE;
 
-/* 每个尺寸管一处分界：手机；横过来的手机；窄屏版式最宽处；竖着的平板；访问人数刚显示出来，顶栏最挤；电脑 */
-const SIZES = [[390, 844], [667, 375], [768, 1024], [820, 1180], [961, 800], [1280, 800]];
+/* 每个尺寸管一处分界：手机；横过来的手机；窄屏版式最宽处；竖着的平板；访问人数刚显示出来，顶栏最挤；电脑；最窄的手机横过来，翻页条和备案号挨得最近 */
+const SIZES = [[390, 844], [667, 375], [768, 1024], [820, 1180], [961, 800], [1280, 800], [568, 320]];
 
 /* 按登录后的样子看。访问人数在真站上是联网取来的，会把顶栏撑宽，这里给个位数多的假数 */
 const BEFORE = `
@@ -83,6 +83,9 @@ async function look() {
   $('#slide-nav')?.classList.add('visible'); go(scroller.scrollHeight);
   const numbers = [...icp.querySelectorAll('a')];
   if (numbers.length !== 2 || !numbers.every(clickable)) bad.push('滚到底，两个备案号没有都露出来、点得到');
+  /* 反过来，备案号也不能挡住翻页条：沿着翻页条从左到右一路点过去 */
+  const pager = $('#slide-nav') && box($('#slide-nav'));
+  for (let x = pager?.left + 4; x < pager?.right; x += 8) if (icp.contains(document.elementFromPoint(x, (pager.top + pager.bottom) / 2))) { bad.push('备案号挡住了翻页条的按钮'); break; }
   /* 正文、「知识点关联」各自的最后一个链接，滚过去要点得到 */
   for (const part of ['.lesson', '.aic-rel']) {
     const last = [...document.querySelectorAll(part + ' a[href]')].filter(a => a.checkVisibility()).at(-1);
@@ -144,10 +147,14 @@ inChrome('平板转个屏，和直接那样打开摆得一样', async () => {
     assert.deepEqual(await tab.run('slides/' + page, size, where, from), await tab.run('slides/' + page, size, where), `${page} 从 ${from.join('×')} 转到 ${size.join('×')}`);
 });
 
-inChrome('换一部字体更宽的手机，语言按钮变宽了，顶栏照样让得开', async () => {
-  const wide = `document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#lang-switcher .ls-btn { letter-spacing: 8px; }</style>'));`;
-  const tab = await browser.tab(BEFORE + wide);
-  assert.deepEqual(await tab.run('slides/learn-5.en.html', SIZES[0], look), []);
+inChrome('页面开着时语言按钮变宽了（换了字体、调大字号），顶栏照样让得开', async () => {
+  const tab = await browser.tab(BEFORE);
+  const widened = `async () => {
+    for (let i = 0; i < 3; i++) await new Promise(ok => requestAnimationFrame(() => setTimeout(ok)));   // 先照原来的宽度摆好，再变宽
+    document.head.insertAdjacentHTML('beforeend', '<style>#lang-switcher .ls-btn { letter-spacing: 8px; }</style>');
+    return (${look})();
+  }`;
+  assert.deepEqual(await tab.run('slides/learn-5.en.html', SIZES[0], widened), []);
 });
 
 test('检查用的本地小服务只给仓里的文件，快捷方式指到仓外也不给', async () => {

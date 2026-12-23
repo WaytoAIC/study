@@ -601,10 +601,10 @@ function WA_normFile(f) {
       <a id="nav-author-link" href="https://www.waytoaic.com/community/?utm_source=study&utm_medium=cta&utm_campaign=topbar" target="_blank" rel="noopener" data-wa-cta="community" data-wa-placement="topbar">${I18N.t('askAuthor')}</a>
     `;
     document.body.appendChild(topBar);
-    // 语言菜单要到 DOMContentLoaded 才由 i18n.js 装上，宽度随手机的字体变，装上后量一次
+    // 语言菜单要到 DOMContentLoaded 才由 i18n.js 装上；它的宽度随手机的字体变，页面开着时调大字号也会变，一直跟着量
     document.addEventListener('DOMContentLoaded', () => {
       const lang = document.getElementById('lang-switcher');
-      if (lang) topBar.style.setProperty('--lang-w', lang.offsetWidth + 'px');
+      if (lang) new ResizeObserver(() => topBar.style.setProperty('--lang-w', lang.offsetWidth + 'px')).observe(lang);
     });
     /* WaytoAIC: 浏览量角标（/pv）随上游统计后端一并下线 */
   })();
@@ -625,11 +625,11 @@ function WA_normFile(f) {
       #wa-icp-bar:hover { opacity: 1; }
       #wa-icp-bar a { color: inherit; text-decoration: none; }
       #wa-icp-bar a:hover { color: #0066ff; }
-      /* 幻灯片页。z-index 必须高于 #slide-nav-trigger(同为 9998 的底部 hover 触发区，
-         它后插入所以会盖住本条，导致备案号点不动)；备案号按规必须可点转工信部。
+      /* 幻灯片页。z-index 夹在中间：要高过 #slide-nav-trigger（9998，底部收 hover 的隐形触发区），不然备案号点不动，
+         按规它必须可点转工信部；又要让 #slide-nav（9999，插得比它晚）压在上面，不然窄手机横过来，翻页条左边的按钮被它挡住。
          容器 pointer-events:none 让触发区照常收 hover，只有链接文字这一小块拦截。 */
       #wa-icp-bar.on-canvas {
-        position: fixed; bottom: 6px; left: 10px; z-index: 10000;
+        position: fixed; bottom: 6px; left: 10px; z-index: 9999;
         padding: 0; text-align: left; opacity: 0.5; pointer-events: none;
       }
       #wa-icp-bar.on-canvas:hover { opacity: 1; }
