@@ -16,7 +16,7 @@ function brokenScripts(file) {
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1] ?? 'text/javascript';
     try {
-      if (/json/i.test(type)) JSON.parse(code);
+      if (/json|^speculationrules$/i.test(type)) JSON.parse(code);  // 预取规则也是 JSON
       else if (/javascript/i.test(type)) new vm.Script(code);
       else throw new Error(`没见过的脚本类型 ${type}，先教会这个测试怎么查`);
     } catch (e) {
