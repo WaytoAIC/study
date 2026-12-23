@@ -1,5 +1,5 @@
 name: check
-# 学习站 CI(公开 AGPL 仓,日志公开,不打印任何路径与密钥)。纯静态无构建,只做红线自检。
+# 学习站 CI(公开 AGPL 仓,日志公开,不打印任何路径与密钥)。纯静态无构建:红线自检 + 全部测试。
 # 规则见运维仓 WaytoAIC/waytoaic-ops 的 AUTONOMY.md、docs/04-备案与合规.md、docs/11 §2.2。
 on:
   push:
@@ -14,6 +14,9 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
+      - name: 日志公开,后面每一步印出的绝对路径都换成 ***(测试没过时会带出来)
+        run: printf '::add-mask::%s\n' "$HOME" /tmp /opt
+
       - uses: actions/checkout@v4
 
       - name: 备案号在首页底部(D10)
@@ -41,3 +44,15 @@ jobs:
           drafts=$(grep -c 'draft:true' slides/course-data.js || true)
           echo "draft 篇章数: $drafts"
           # 只报数,不失败:draft 的可见性由前端 course-data.js 的开关控制,这里留观测点
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # node --test tests/ 只跑 tests/index.js 里登记的文件;登记表要是空了,一条没跑也算过,所以登记先单独查
+      - name: 测试文件都登记进了 tests/index.js
+        run: node --test --test-reporter=spec tests/index.test.mjs
+
+      - name: 全部测试
+        timeout-minutes: 10
+        run: node --test --test-reporter=spec tests/

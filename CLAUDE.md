@@ -45,5 +45,6 @@
 
 ## 验收与预览
 - 纯静态无构建;本地预览 `python3 -m http.server 8809` 后开 `/slides/learn.html?preview=1`
+- 测试:推之前本地跑 `node --test tests/`,CI `guard` 也会全跑;新测试文件登记进 `tests/index.js`,漏了会红
 - 分支预览:Cloudflare Pages 冷备项目 `study-7v2` 给每个分支一个预览地址 `<branch>.study-7v2.pages.dev`(分支名里的 `/` 变 `-`)
 - 线上改动后在运维仓跑 `bash scripts/check-site.sh` 前后各一次
