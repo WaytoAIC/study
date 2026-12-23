@@ -42,6 +42,10 @@ function head(file) {
   }
   return headCache.get(file);
 }
+// 页头里写着「这种语言的版本就是那一页」，网址也要对得上
+const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i')); return m && (m[1] ?? m[2]); };
+const declares = (file, lang, other) => [...head(file).replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b[^>]*>/gi)].some(([tag]) =>
+  attr(tag, 'rel') === 'alternate' && attr(tag, 'hreflang') === HREFLANG[lang] && attr(tag, 'href') === `${SITE}/slides/${other}`);
 const indexable = (file) => {
   const h = head(file);
   return h !== null && !/<meta name="robots" content="[^"]*noindex/.test(h);
@@ -76,12 +80,13 @@ const out = ['<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 let n = 0;
 for (const variants of [home, ...pages.values()]) {
-  const alts = Object.entries(variants);
-  const links = alts.length > 1
-    ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${loc(f)}"/>`)
-      .concat('zh' in variants ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${loc(variants.zh)}"/>`] : [])
-    : [];
-  for (const [, f] of alts) {
+  for (const [lang, f] of Object.entries(variants)) {
+    // 互为译文的才写进一组：两边页头都指着对方才算（「SEO 与 GEO」有 6 页中文换了新课、英韩还是旧课，文件名一样但不是同一课）
+    const alts = Object.entries(variants).filter(([lg, g]) => variants === home || lg === lang || (declares(f, lg, g) && declares(g, lang, f)));
+    const links = alts.length > 1
+      ? alts.map(([lg, f]) => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[lg]}" href="${loc(f)}"/>`)
+        .concat(alts.some(([lg]) => lg === 'zh') ? [`    <xhtml:link rel="alternate" hreflang="x-default" href="${loc(variants.zh)}"/>`] : [])
+      : [];
     const lm = f && lastmod(f);
     out.push('  <url>', `    <loc>${loc(f)}</loc>`, ...(lm ? [`    <lastmod>${lm}</lastmod>`] : []), ...links, '  </url>');
     n++;

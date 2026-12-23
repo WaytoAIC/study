@@ -541,15 +541,45 @@
   if (EMBED) return;
 
   /* 菜单里每种语言点了去哪。这一页有没有译文看页头的 hreflang（上游课页自带，seo_heads.py 不会补；以后给电商课补译文，要在各语言页头自己加上）；
-     没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文） */
+     没有译文就去那种语言的首页，别只换后缀拼出一个 404（22 节电商实战课目前只有中文），也别把人带到同名的另一节课（「SEO 与 GEO」英韩旧 6 讲） */
   function langTarget(cur, id) {
-    if (id === 'zh' || document.querySelector('link[rel="alternate"][hreflang="' + id + '"]')) {
+    if (document.querySelector('link[rel="alternate"][hreflang="' + (id === 'zh' ? 'zh-CN' : id) + '"]')) {
       return { href: locFile(cur, id) + location.hash, home: false };
     }
     return { href: locFile('home.html', id), home: true };
   }
 
+  var langs = [
+    { id: 'zh', label: '中文', homeLabel: '中文 (首页)' },
+    { id: 'en', label: 'English', homeLabel: 'English (home)' },
+    { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
+  ];
+
+  /* 阅读页（learn*.html）有自己的语言按钮，只会按课名换语言。有两类篇章中文和英韩对不上：电商实战课只有中文，
+     「SEO 与 GEO」中文 18 讲、英韩旧 6 讲。读到这些课就去首页，不然会落到阅读页的第一节，或者同名的另一节课。
+     点按钮那一刻看要读的是哪一节，不等课装好，没登录打不开的课也一样。
+     哪些篇章对不上，由 tests/lang-menu.test.mjs 拿每节课的页头核对 */
+  function syncReaderLinks() {
+    var box = document.getElementById('langSwitcher'), frame = document.getElementById('lessonFrame');
+    if (!box || !frame) return;
+    box.addEventListener('click', function () {
+      var find = function (file) { return (window.COURSE_FLAT || []).filter(function (l) { return l.file === file; })[0]; };
+      var hash = location.hash.slice(1);
+      try { hash = decodeURIComponent(hash); } catch (e) { /* 网址里的 % 写坏了，就按框里那节课算 */ }
+      var lesson = find(hash.trim()) || find(baseFile((frame.getAttribute('src') || '').split('?')[0]));
+      var apart = !!lesson && /^p-(seo$|aic-)/.test(lesson.partId);
+      box.querySelectorAll('a').forEach(function (a) {
+        var id = (/\.(en|ko)\.html/.exec(a.getAttribute('href')) || ['', 'zh'])[1];
+        if (id === LANG) return;
+        var home = apart && (id === 'zh' || LANG === 'zh');
+        a.setAttribute('href', home ? locFile('home.html', id) : locFile('learn.html', id) + location.hash);
+        a.textContent = langs.filter(function (l) { return l.id === id; })[0][home ? 'homeLabel' : 'label'];
+      });
+    }, true);   // 抢在开菜单、跳转之前
+  }
+
   function injectSwitcher() {
+    syncReaderLinks();
     if (document.getElementById('lang-switcher')) return;
     /* 页面自带语言切换 UI 时，声明 data-no-floating-switcher 可禁用浮动切换器 */
     if (document.documentElement.hasAttribute('data-no-floating-switcher')) return;
@@ -581,12 +611,6 @@
       '@media (max-width:768px){#lang-switcher{top:8px;right:8px;}}'
     ].join('');
     document.head.appendChild(style);
-
-    var langs = [
-      { id: 'zh', label: '中文' },
-      { id: 'en', label: 'English', homeLabel: 'English (home)' },
-      { id: 'ko', label: '한국어', homeLabel: '한국어 (홈)' }
-    ];
 
     var box = document.createElement('div');
     box.id = 'lang-switcher';

@@ -442,12 +442,24 @@ const SLIDE_ORDER = [
   { file: 'opc-14.html', title: '真出海与假出海', num: 0 },
   { file: 'opc-15.html', title: '长尾与选型', num: 0 },
   { file: 'opc-final.html', title: '新创业公式', num: 0 },
-  { file: 'seo-1.html', title: '为什么没人来', num: 0 },
-  { file: 'seo-2.html', title: 'SEO 最低可行清单', num: 0 },
-  { file: 'seo-3.html', title: 'GEO 让 AI 引用你', num: 0 },
-  { file: 'seo-4.html', title: '拆本站真实改造', num: 0 },
-  { file: 'seo-5.html', title: '一个人的优先级', num: 0 },
-  { file: 'seo-final.html', title: '被搜到验收清单', num: 0 },
+  { file: 'seo-basics-tdk.html', title: '网页的 TDK 门牌怎么写', num: 0 },
+  { file: 'seo-basics-onpage.html', title: '给网页做四项站内装修', num: 0 },
+  { file: 'seo-basics-technical.html', title: '把网站水电基建检查一遍', num: 0 },
+  { file: 'seo-basics-content-geo.html', title: '从选词与实测走到 GEO', num: 0 },
+  { file: 'seo-1.html', title: '课程站怎样被读到', num: 0 },
+  { file: 'seo-intent.html', title: '小站选题与付费需求', num: 0 },
+  { file: 'seo-2.html', title: '企业培训站怎么拆页', num: 0 },
+  { file: 'seo-rendering.html', title: '搜不到时逐项查什么', num: 0 },
+  { file: 'seo-structure.html', title: '内链与重复网址', num: 0 },
+  { file: 'seo-performance.html', title: '页面性能怎么查', num: 0 },
+  { file: 'seo-5.html', title: '测评文章怎样写实', num: 0 },
+  { file: 'seo-3.html', title: 'AI 引用与推荐的区别', num: 0 },
+  { file: 'geo-evidence.html', title: '产品证据怎么补齐', num: 0 },
+  { file: 'seo-distribution.html', title: '新站分发渠道怎么选', num: 0 },
+  { file: 'geo-evaluation.html', title: 'AI 推荐效果怎么测', num: 0 },
+  { file: 'seo-business.html', title: '小站的五类收入', num: 0 },
+  { file: 'seo-4.html', title: '课程站与收银两个例子', num: 0 },
+  { file: 'seo-final.html', title: '上线前逐项检查', num: 0 },
   { file: 'lei-1.html', title: '谁适合创业', num: 0 },
   { file: 'lei-2.html', title: '心理准备', num: 0 },
   { file: 'lei-3.html', title: '选方向', num: 0 },
@@ -489,6 +501,21 @@ const I18N = window.XUEAI_I18N || {
   locFile: function (f) { return f; },
   slideTitle: function (f, zh) { return zh; }
 };
+
+// 「SEO 与 GEO」中文换成了上游新写的 18 讲，英文、韩文还是原来的 6 讲：上下节的名字和先后照旧，前两讲照旧免费。
+// 等英韩补上新课的译文，把这一段、下面登录墙里用到它的那一行、seo_heads.py 里的 OLD_SEO 一起删掉
+const SEO_OLD = I18N.lang === 'zh' ? [] : [
+  { file: 'seo-1.html', title: '为什么没人来', num: 0 },
+  { file: 'seo-2.html', title: 'SEO 最低可行清单', num: 0 },
+  { file: 'seo-3.html', title: 'GEO 让 AI 引用你', num: 0 },
+  { file: 'seo-4.html', title: '拆本站真实改造', num: 0 },
+  { file: 'seo-5.html', title: '一个人的优先级', num: 0 },
+  { file: 'seo-final.html', title: '被搜到验收清单', num: 0 },
+];
+if (SEO_OLD.length) {
+  const isSeo = s => /^(seo|geo)-/.test(s.file);
+  SLIDE_ORDER.splice(SLIDE_ORDER.findIndex(isSeo), SLIDE_ORDER.filter(isSeo).length, ...SEO_OLD);
+}
 
 // Cloudflare Pages 等托管会把 /x.html 重定向成 /x（美化 URL），
 // 所有按文件名找课的逻辑都要先把扩展名补回来。
@@ -1048,6 +1075,7 @@ function WA_normFile(f) {
       });
     });
     if (!known[file] || free[file]) return; // 不在课程表或本就免费
+    if (SEO_OLD.slice(0, 2).some(function (s) { return s.file === file; })) return; // 英韩旧课的前两讲
 
     var lang = (window.XUEAI_I18N && window.XUEAI_I18N.lang) || 'zh';
     var T = {

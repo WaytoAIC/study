@@ -8,3 +8,4 @@ import('./inline-scripts.test.mjs');
 import('./upstream-sync.test.mjs');
 import('./topbar.test.mjs');
 import('./lesson-links.test.mjs');
+import('./seo-course.test.mjs');

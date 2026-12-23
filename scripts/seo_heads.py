@@ -11,6 +11,8 @@
       其余每章前 2 节免费，取中文 course-data.js，三语同口径）锁住时隐藏 main.lesson /
       article.lesson / .slide-container；paywall.js 对带 .paywall-locked 的页截断正文。
       被藏的部分写进 hasPart.cssSelector，没藏东西就标 true 并去掉 hasPart（防 cloaking 判定）
+  · 同名不同课（OLD_SEO）：「SEO 与 GEO」中文换成 18 讲，英韩还是旧的 6 讲，这 6 页中文和英韩之间
+      不互相声明 hreflang；语言菜单、sitemap 都看这个声明
   · complete：没有 canonical、又不是 noindex/跳转页的课节页（目前是 22 节 aic 原创页），
     补 description / canonical / og / JSON-LD（Article + LearningResource，author WaytoAIC）
   · 幂等：跑第二遍零改动
@@ -38,6 +40,8 @@ SITE_NAME = {'zh': 'WaytoAIC 学习站', 'en': 'WaytoAIC Study', 'ko': 'WaytoAIC
 IN_LANG = {'zh': 'zh-CN', 'en': 'en', 'ko': 'ko'}
 OG_LOCALE = {'zh': 'zh_CN', 'en': 'en_US', 'ko': 'ko_KR'}
 PUBLISHER = {'@type': 'Organization', 'name': 'WaytoAIC 学习站', 'url': SITE}
+# 等上游补齐新课的英韩译文就删掉，连同 nav-inject.js 里的 SEO_OLD
+OLD_SEO = ['seo-1.html', 'seo-2.html', 'seo-3.html', 'seo-4.html', 'seo-5.html', 'seo-final.html']
 AUTHOR_OURS = {'@type': 'Organization', 'name': 'WaytoAIC', 'url': 'https://www.waytoaic.com'}
 
 
@@ -89,7 +93,9 @@ class Course:
                         if l and l.get('file'):
                             self.lessons.setdefault((lang, l['file']), dict(l, topicTitle=t.get('title', '')))
 
-    def gated(self, base):
+    def gated(self, base, lang):
+        if lang != 'zh' and base in OLD_SEO[:2]:  # 英韩旧课的前两讲，和 nav-inject.js 的独立页闸一致
+            return False
         return base in self.known and base not in self.free
 
 
@@ -110,7 +116,7 @@ def has_class(s, cls, tag=None):
 def hidden_selectors(fname, page, course):
     """访客直开这个 URL 时被藏起来的正文选择器；空列表 = 全文可见。"""
     sel = []
-    if 'nav-inject.js' in page and course.gated(base_of(fname)):
+    if 'nav-inject.js' in page and course.gated(base_of(fname), lang_of(fname)):
         for s, cls, tag in [('main.lesson', 'lesson', 'main'), ('article.lesson', 'lesson', 'article'),
                             ('.slide-container', 'slide-container', None)]:
             if has_class(page, cls, tag):
@@ -160,6 +166,9 @@ def rebrand(head, fname, page, course):
     head = fix_title(head, fname, lang)
     head = re.sub(r'(?m)^[ \t]*<link\b[^>]*hreflang="zh-(?:TW|HK|MO)"[^>]*>[ \t]*\n', '', head)
     head = re.sub(r'<link\b[^>]*hreflang="zh-(?:TW|HK|MO)"[^>]*>', '', head)
+    if base_of(fname) in OLD_SEO:
+        away = 'en|ko' if lang == 'zh' else 'zh-CN|x-default'
+        head = re.sub(r'<link\b[^>]*hreflang="(?:%s)"[^>]*>[ \t]*\n?' % away, '', head)
     head = fix_og_image(head)
     head = re.sub(UP + r'/slides/', SITE + '/slides/', head)
     head = re.sub(r'(<meta property="og:site_name" content=")[^"]*(")', r'\g<1>' + SITE_NAME[lang] + r'\2', head)

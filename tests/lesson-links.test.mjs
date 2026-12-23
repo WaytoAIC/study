@@ -7,7 +7,8 @@ import vm from 'node:vm';
 const slides = new URL('../slides/', import.meta.url), read = f => readFileSync(new URL(f, slides), 'utf8');
 const SITE = 'https://study.waytoaic.com/slides/', LANGS = ['en', 'ko'];
 const nav = read('nav-inject.js');
-const order = nav.match(/const SLIDE_ORDER = \[\n[\s\S]*?\n\];/)[0].replace('const ', 'var ');
+/* 顺序表，和紧跟着的那一段：英文、韩文页里「SEO 与 GEO」换回旧 6 讲 */
+const order = nav.match(/const SLIDE_ORDER = \[\n[\s\S]*?\n\];/)[0].replace('const ', 'var ') + '\n' + nav.match(/\nconst SEO_OLD = [\s\S]*?\nif \(SEO_OLD\.length\) \{\n[\s\S]*?\n\}\n/)[0];
 const block = nav.match(/\n(\(function \(\) \{\n  if \(I18N\.lang === 'zh'\) return;\n[\s\S]*?\n\}\)\(\);)/)[1];
 
 /* 阅读页框里点课程链接，交给外壳换课的那一段 */

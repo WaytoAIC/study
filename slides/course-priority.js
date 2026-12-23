@@ -18,7 +18,8 @@ window.COURSE_PRIORITY_OVERRIDE = {
     'p0/t-zero-faq-usage': 'should', 'p0/t-zero-faq-basics': 'should', 'p0/t-zero-faq-myth': 'should', 'p0/t-zero-faq-money': 'should',
     /* Vibe Coding、SEO 与 GEO：要自己做工具、做独立站时再学 */
     'p7/t-vibe-why': 'should', 'p7/t-vibe-comm': 'should', 'p7/t-vibe-final': 'should',
-    'p-seo/t-seo-why': 'should', 'p-seo/t-seo-field': 'should'
+    'p-seo/t-seo-foundations': 'should', 'p-seo/t-seo-why': 'should', 'p-seo/t-seo-content': 'should',
+    'p-seo/t-seo-field': 'should'          // 英文、韩文目录里才有：还是原来的 6 讲
   },
   lessons: {                               // 写中文文件名，三种语言一起生效
     /* AI 教我学习后加的 19 节：先学前 11 节，这些遇到了再学；必学不加量 */
