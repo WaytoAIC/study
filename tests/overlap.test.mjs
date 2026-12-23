@@ -83,15 +83,17 @@ async function look() {
   $('#slide-nav')?.classList.add('visible'); go(scroller.scrollHeight);
   const numbers = [...icp.querySelectorAll('a')];
   if (numbers.length !== 2 || !numbers.every(clickable)) bad.push('滚到底，两个备案号没有都露出来、点得到');
-  /* 反过来，备案号也不能挡住翻页条：两样叠着的地方，每一点都得是翻页条在上面 */
+  /* 反过来，备案号也不能挡住翻页条。翻页条多宽看字体，先撑到最宽：两样叠着的地方，每一点都得是翻页条在上面 */
   const pager = $('#slide-nav');
-  if (pager && hits(box(icp), box(pager))) {
+  if (pager) {
+    pager.style.width = '100vw';
     const a = box(icp), b = box(pager); let blocked = false;
     for (let x = Math.max(a.left, b.left); x < Math.min(a.right, b.right); x += 4) for (let y = Math.max(a.top, b.top); y < Math.min(a.bottom, b.bottom); y += 4) {
       const layers = document.elementsFromPoint(x, y), level = el => layers.findIndex(layer => el.contains(layer));
       if (level(icp) >= 0 && level(pager) > level(icp)) blocked = true;
     }
     if (blocked) bad.push('备案号挡住了翻页条的按钮');
+    pager.style.width = '';
   }
   /* 正文、「知识点关联」各自的最后一个链接，滚过去要点得到 */
   for (const part of ['.lesson', '.aic-rel']) {
