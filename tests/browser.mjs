@@ -82,12 +82,14 @@ export async function openBrowser() {
       await cmd('Emulation.setFocusEmulationEnabled', { enabled: true });   // 不然后台标签页的动画不走
       await cmd('Page.addScriptToEvaluateOnNewDocument', { source: before });
       return {
-        /* 按 [宽, 高] 打开 path，在页面里跑 fn，拿回它的结果。竖着的按手机、平板来 */
-        run: (path, [width, height], fn) => within(60, path, (async () => {
+        /* 按 [宽, 高] 打开 path，在页面里跑 fn，拿回它的结果。竖着的按手机、平板来。给了 from，就先按 from 打开，再转过来 */
+        run: (path, size, fn, from = size) => within(60, path, (async () => {
+          const turn = ([width, height]) => cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < height });
           const done = new Promise(ok => { loaded = ok; });
-          await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < height });
+          await turn(from);
           await cmd('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });
           await done;
+          if (from !== size) await turn(size);
           const { result, exceptionDetails: bad } = await cmd('Runtime.evaluate', { expression: `(${fn})()`, awaitPromise: true, returnByValue: true });
           if (bad) throw new Error(`${path}: ${bad.exception?.description || bad.text}`);
           return result.value;

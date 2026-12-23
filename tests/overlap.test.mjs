@@ -9,7 +9,8 @@ import { CHROME, openBrowser } from './browser.mjs';
 const slides = new URL('../slides/', import.meta.url);
 const SAMPLE = [
   ...['learn-5', '12-20', 'roadmap', 'llm-story', '1-2-vocab'].flatMap(f => ['', '.en', '.ko'].map(lang => f + lang + '.html')),   // 普通课页、第一行最靠上的、选路页、幻灯片页、画布比一屏长的幻灯片页
-  'aic-listing-1.html'   // 正文后面还跟着「知识点关联」
+  'aic-listing-1.html',   // 正文后面还跟着「知识点关联」
+  'zero-5.html', 'zero-q-token.ko.html', 'summary-2.en.html', 'summary-final.en.html', 'opc-final.ko.html', 'vector-db-1.ko.html', 'vector-db-4.html'   // 开头淡入得晚，全量时被量早过
 ];
 const PAGES = process.env.OVERLAP === 'all'
   ? readdirSync(slides).filter(f => f.endsWith('.html') && /<script[^>]*src="nav-inject\.js/.test(readFileSync(new URL(f, slides), 'utf8')))
@@ -98,6 +99,21 @@ for (const size of SIZES) inChrome(`单独打开课页，${size.join('×')}：�
   const tab = await browser.tab(BEFORE), found = [];   // 只开一个标签页，一页一页量，不抢电脑
   for (const page of PAGES) for (const what of await tab.run('slides/' + page, size, look)) found.push(`${page}: ${what}`);
   assert.deepEqual(found, []);
+});
+
+/* 在页面里跑：这几样东西各摆在哪 */
+async function where() {
+  for (let i = 0; i < 400 && !document.querySelector('#nav-pv'); i++) await new Promise(ok => setTimeout(ok, 25));
+  for (let i = 0; i < 3; i++) await new Promise(ok => requestAnimationFrame(() => setTimeout(ok)));
+  return ['#nav-top-bar', '#lang-switcher', '#wa-icp-bar', '.slide, .slide-container, .lesson'].map(s => {
+    const b = document.querySelector(s).getBoundingClientRect();
+    return s + ' ' + [b.left, b.top, b.right, b.bottom].map(Math.round);
+  });
+}
+inChrome('平板转个屏，和直接那样打开摆得一样', async () => {
+  const tab = await browser.tab(BEFORE), up = [820, 1180], flat = [1180, 820];
+  for (const page of ['12-20.en.html', '1-2-vocab.html', 'llm-story.html']) for (const [size, from] of [[up, flat], [flat, up]])   // 都是摆好就不动的页
+    assert.deepEqual(await tab.run('slides/' + page, size, where, from), await tab.run('slides/' + page, size, where), `${page} 从 ${from.join('×')} 转到 ${size.join('×')}`);
 });
 
 inChrome('换一部字体更宽的手机，语言按钮变宽了，顶栏照样让得开', async () => {
