@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { CHROME, openBrowser } from './browser.mjs';
 
 /* 单独打开课页（不经过阅读页），手机和电脑上都不能有字压字。压没压只有排出版来才知道，所以真开一个 Chrome 量。
-   平时量有代表性的十几页，十来秒。改了 nav-inject.js、i18n.js 或 lesson.css，把一千四百多页全量一遍（十来分钟）：
+   平时量有代表性的十几页。改了 nav-inject.js、i18n.js 或 lesson.css，找台闲着的机器把一千四百多页全量一遍，要跑很久：
    OVERLAP=all node --test tests/overlap.test.mjs */
 const slides = new URL('../slides/', import.meta.url);
 const SAMPLE = [
@@ -31,11 +31,14 @@ const BEFORE = `
 async function look() {
   const $ = s => document.querySelector(s), wait = ms => new Promise(ok => setTimeout(ok, ms)), scroller = document.scrollingElement;
   const go = y => scrollTo({ top: y, behavior: 'instant' });
-  for (let i = 0; i < 40 && !$('#nav-pv'); i++) await wait(25);
-  /* 有些段落滚到才显出来：先从头滚到尾，再让动画都停在最后一帧 */
-  for (let y = 0; y < scroller.scrollHeight; y += innerHeight * 0.8) { go(y); await wait(20); }
-  document.head.insertAdjacentHTML('beforeend', '<style>*, ::before, ::after { transition: none !important; animation-duration: .001s !important; animation-delay: 0s !important; }</style>');
-  go(0); await wait(100);
+  /* 等画面真画过一次。只等多少毫秒的话，机器一忙就量早了，字还是透明的 */
+  const frame = () => new Promise(ok => requestAnimationFrame(() => setTimeout(ok)));
+  for (let i = 0; i < 400 && !$('#nav-pv'); i++) await wait(25);
+  /* 有些段落滚到才显出来：先从头滚到尾，再把动画都推到最后一帧 */
+  for (let y = 0; y < scroller.scrollHeight; y += innerHeight * 0.8) { go(y); await frame(); }
+  document.head.insertAdjacentHTML('beforeend', '<style>*, ::before, ::after { transition: none !important; }</style>');
+  go(0); await frame(); await frame();
+  for (const a of document.getAnimations()) try { a.finish(); } catch { /* 一直循环的没有最后一帧 */ }
 
   const bad = [], max = scroller.scrollHeight - innerHeight;
   const bar = $('#nav-top-bar'), lang = $('#lang-switcher .ls-btn'), icp = $('#wa-icp-bar'), visitors = $('#nav-pv');
@@ -92,12 +95,9 @@ const inChrome = (name, fn) => test(name, { skip: !CHROME && !process.env.CI && 
 });
 
 for (const size of SIZES) inChrome(`单独打开课页，${size.join('×')}：备案号、顶栏、选路页都没有字压字`, async () => {
-  const todo = [...PAGES], found = [];
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    const tab = await browser.tab(BEFORE);
-    for (let page; (page = todo.shift());) for (const what of await tab.run('slides/' + page, size, look)) found.push(`${page}: ${what}`);
-  }));
-  assert.deepEqual(found.sort(), []);
+  const tab = await browser.tab(BEFORE), found = [];   // 只开一个标签页，一页一页量，不抢电脑
+  for (const page of PAGES) for (const what of await tab.run('slides/' + page, size, look)) found.push(`${page}: ${what}`);
+  assert.deepEqual(found, []);
 });
 
 inChrome('换一部字体更宽的手机，语言按钮变宽了，顶栏照样让得开', async () => {
