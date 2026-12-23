@@ -120,12 +120,12 @@ inChrome('没登录、正文被登录门挡住时，备案号照样露得出来'
 
 inChrome('词表页一步步演下去，画布变长变短，备案号一直跟在它后面', async () => {
   const tab = await browser.tab(BEFORE), found = [];
-  const after = clicks => `async () => {
+  const played = clicks => `async () => {
     for (let i = 0; i < ${clicks}; i++) document.querySelector('#next-btn').click();
     const bad = await (${look})(), gap = document.querySelector('#wa-icp-bar').getBoundingClientRect().top - document.querySelector('.slide-container').getBoundingClientRect().bottom;
     return Math.abs(gap) > 20 ? [...bad, '备案号离画布底边 ' + Math.round(gap) + ' 像素'] : bad;
   }`;
-  for (const size of [SIZES[0], SIZES[3]]) for (const clicks of [1, 2, 3]) for (const what of await tab.run('slides/1-2-vocab.html', size, after(clicks))) found.push(`${size.join('×')} 第 ${clicks + 1} 步: ${what}`);
+  for (const size of [SIZES[0], SIZES[3]]) for (const clicks of [1, 2, 3]) for (const what of await tab.run('slides/1-2-vocab.html', size, played(clicks))) found.push(`${size.join('×')} 第 ${clicks + 1} 步: ${what}`);
   assert.deepEqual(found, []);
 });
 
