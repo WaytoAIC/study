@@ -487,6 +487,11 @@ const EMBED_MODE = (function(){
   return false;
 })();
 
+// 幻灯片页：一屏一张的画布，要缩放、没有页尾。其余都是往下滚的长文课页
+const IS_CANVAS = !!document.querySelector('.slide');
+// 词表页的画布也要缩放，但它比一屏长、会往下滚：顶栏和备案号都按长文课页摆
+const SHEET = EMBED_MODE ? null : document.querySelector('.slide-container');
+
 // ── i18n 适配：i18n.js 未加载时按中文兜底 ──
 const I18N = window.XUEAI_I18N || {
   lang: 'zh',
@@ -573,10 +578,17 @@ function WA_normFile(f) {
       .nav-pv-num-today { color: #0066ff; font-weight: 800; }
       .nav-pv-sep { width:1px; height:12px; background:rgba(0,0,0,0.1); margin: 0 2px; }
       .nav-pv-num-total { color: #7c3aed; font-weight: 800; }
+      /* 窄屏放不下访问人数，收起来不显示，计数照常；从多宽起收，和阅读页一样 */
+      @media (max-width: 960px) { #nav-pv { display: none; } }
+      /* 右上角是语言菜单（i18n.js 的 #lang-switcher，离右边 8px）：顶栏靠左排，
+         最多排到它前面 8px，两条不叠；再窄就把社群链接截短。--lang-w 见下面。
+         正文整体往下让一点，第一行不钻到顶栏底下 */
       @media (max-width: 768px) {
-        #nav-top-bar { top: 8px; border-radius: 20px; }
+        #nav-top-bar { top: 8px; left: 8px; transform: none; max-width: calc(100vw - var(--lang-w, 113px) - 24px); border-radius: 20px; }
         #nav-author-link, #nav-toc-link, #nav-pv-badge { padding: 6px 10px; font-size: 11px; }
+        #nav-author-link { display: block; overflow: hidden; text-overflow: ellipsis; }
         .nav-pv-sep { margin: 0; }
+        ${IS_CANVAS ? '' : 'body { padding-top: 14px; }'}
       }
     `;
     document.head.appendChild(style);
@@ -589,33 +601,44 @@ function WA_normFile(f) {
       <a id="nav-author-link" href="https://www.waytoaic.com/community/?utm_source=study&utm_medium=cta&utm_campaign=topbar" target="_blank" rel="noopener" data-wa-cta="community" data-wa-placement="topbar">${I18N.t('askAuthor')}</a>
     `;
     document.body.appendChild(topBar);
+    // 语言菜单要到 DOMContentLoaded 才由 i18n.js 装上；它的宽度随手机的字体变，页面开着时调大字号也会变，一直跟着量
+    document.addEventListener('DOMContentLoaded', () => {
+      const lang = document.getElementById('lang-switcher');
+      if (lang) new ResizeObserver(() => topBar.style.setProperty('--lang-w', lang.offsetWidth + 'px')).observe(lang);
+    });
     /* WaytoAIC: 浏览量角标（/pv）随上游统计后端一并下线 */
   })();
 
   // 备案号：工信部要求网站底部悬挂备案号并链接备案平台。内容页被直连访问或被搜索引擎
   // 收录时它就是一张独立网页，所以跟顶栏同样条件注入；嵌在壳页里时由壳页统一显示，不重复。
-  // 位置贴左下角，避开底部居中的 #slide-nav 翻页条。
+  // 课页是长文：跟在正文后面当页脚，和关于页、隐私页一个样子。浮在屏幕上的话，滚到哪都会压住正文。
+  // 幻灯片页没有页尾：贴左下角，避开底部居中的 #slide-nav 翻页条。
   (function injectIcpBar() {
     if (EMBED_MODE) return;
     const style = document.createElement('style');
     style.textContent = `
-      /* z-index 必须高于 #slide-nav-trigger(同为 9998 的底部 hover 触发区，
-         它后插入所以会盖住本条，导致备案号点不动)；备案号按规必须可点转工信部。
-         容器 pointer-events:none 让触发区照常收 hover，只有链接文字这一小块拦截。 */
       #wa-icp-bar {
-        position: fixed; bottom: 6px; left: 10px; z-index: 10000;
+        padding: 16px 0; text-align: center;
         font-size: 11px; font-family: -apple-system, "PingFang SC", sans-serif;
-        opacity: 0.5; transition: opacity 0.15s;
-        pointer-events: none;
+        opacity: 0.55; transition: opacity 0.15s;
       }
-      #wa-icp-bar a { pointer-events: auto; }
       #wa-icp-bar:hover { opacity: 1; }
-      #wa-icp-bar a { color: #6b6b70; text-decoration: none; }
+      #wa-icp-bar a { color: inherit; text-decoration: none; }
       #wa-icp-bar a:hover { color: #0066ff; }
+      /* 幻灯片页。z-index 夹在中间：要高过 #slide-nav-trigger（9998，底部收 hover 的隐形触发区），不然备案号点不动，
+         按规它必须可点转工信部；又要让 #slide-nav（9999，插得比它晚）压在上面，不然窄手机横过来，翻页条左边的按钮被它挡住。
+         容器 pointer-events:none 让触发区照常收 hover，只有链接文字这一小块拦截。 */
+      #wa-icp-bar.on-canvas {
+        position: fixed; bottom: 6px; left: 10px; z-index: 9999;
+        padding: 0; text-align: left; opacity: 0.5; pointer-events: none;
+      }
+      #wa-icp-bar.on-canvas:hover { opacity: 1; }
+      #wa-icp-bar.on-canvas a { pointer-events: auto; color: #6b6b70; }
+      #wa-icp-bar.on-canvas a:hover { color: #0066ff; }
       /* 窄屏下 #slide-nav 几乎占满整行，左下角避不开，只能垂直错到它上方；
-         叠在内容上，所以补一层半透明底保证可读 */
-      @media (max-width: 768px) {
-        #wa-icp-bar {
+         叠在内容上，所以补一层半透明底保证可读。横过来画布就顶到那儿了，留在左下角 */
+      @media (max-width: 768px) and (orientation: portrait) {
+        #wa-icp-bar.on-canvas {
           bottom: 92px; left: 6px; font-size: 10px; opacity: 0.75;
           background: rgba(255,255,255,0.78); backdrop-filter: blur(6px);
           padding: 2px 7px; border-radius: 7px;
@@ -627,6 +650,7 @@ function WA_normFile(f) {
 
     const bar = document.createElement('div');
     bar.id = 'wa-icp-bar';
+    if (IS_CANVAS) bar.className = 'on-canvas';
     bar.innerHTML = '<a href="https://beian.miit.gov.cn" target="_blank" rel="noopener">粤ICP备2026120136号-1</a><br><a href="https://beian.mps.gov.cn/#/query/webSearch?code=44030002017077" target="_blank" rel="noopener">粤公网安备44030002017077号</a>';
     document.body.appendChild(bar);
   })();
@@ -968,17 +992,22 @@ function WA_normFile(f) {
       const topGap = 60; // 顶部导航栏空间
       const leftOffset = (vw - designW * scale) / 2;
       const bodyH = Math.round(designH * scale + topGap + 20);
+      // 高度只给幻灯片页定死。课页定死了，lesson.css 给页尾留的 110px 就不起作用，单独打开时
+      // 最后几行和备案号会落到翻页条底下；阅读页的课文区里没有翻页条，用不着那截空，照旧
+      // 词表页的画布脱离了文档流，页面高度照画布实际多高来撑，备案号才落得到它后面
+      const fixedHeight = SHEET ? `height: auto !important; padding-top: calc(${topGap}px + var(--sheet-h) * ${scale}px) !important;`
+        : IS_CANVAS || EMBED_MODE ? `height: ${bodyH}px !important;` : '';
 
       styleEl.textContent = `
         body {
-          height: ${bodyH}px !important;
+          ${fixedHeight}
           overflow-y: auto !important;
           overflow-x: hidden !important;
           display: block !important;
         }
         .slide, .slide-container {
           width: ${designW}px !important;
-          height: ${designH}px !important;
+          height: ${SHEET ? 'auto' : designH + 'px'} !important;
           max-width: none !important;
           max-height: none !important;
           aspect-ratio: auto !important;
@@ -1007,6 +1036,8 @@ function WA_normFile(f) {
   
   updateMaskState();
   applyCanvasScale();
+  // 词表页点「下一步」会变长变短
+  if (SHEET) new ResizeObserver(() => document.body.style.setProperty('--sheet-h', SHEET.offsetHeight)).observe(SHEET);
 })();
 
 // ── 站内推荐弹层（后台称「拍脸图」，独立脚本，下架时删除此段及 splash.js 即可） ──
