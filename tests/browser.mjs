@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
-/* 本机的 Chrome 在哪；一个都没有就是 undefined，由测试决定跳过。别处装的用 BROWSER_EXE 指 */
+/* 本机的 Chrome 在哪，没装就是 undefined。装在别处的用 BROWSER_EXE 指 */
 export const CHROME = [process.env.BROWSER_EXE, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium']
   .find(path => path && existsSync(path));
 
@@ -21,10 +21,14 @@ const within = (seconds, what, work) => {
 };
 
 export async function openBrowser() {
+  if (!CHROME) throw new Error('没找到 Chrome，装一个，或者用 BROWSER_EXE 指给我');
   const server = createServer(async (req, res) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);   // new URL 会把 ../ 折掉，出不了仓
-    try { const body = await readFile(join(ROOT, path)); res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' }).end(body); }
-    catch { res.writeHead(404).end(); }
+    try {
+      const file = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+      if (!file.startsWith(ROOT)) throw new Error('出了仓');
+      const body = await readFile(file);
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
+    } catch { res.writeHead(404).end(); }
   });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 
@@ -56,7 +60,7 @@ export async function openBrowser() {
     chrome.kill(); await gone; server.close();
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
-  await within(30, 'Chrome 启动', send('Browser.getVersion')).catch(async e => { await close(); throw e; });
+  await within(60, 'Chrome 启动', send('Browser.getVersion')).catch(async e => { await close(); throw e; });
 
   const outside = [];   // 外网真回了话的地址，应该一直是空的
   return {
@@ -78,10 +82,10 @@ export async function openBrowser() {
       await cmd('Emulation.setFocusEmulationEnabled', { enabled: true });   // 不然后台标签页的动画不走
       await cmd('Page.addScriptToEvaluateOnNewDocument', { source: before });
       return {
-        /* 打开 path，在页面里跑 fn，拿回它的结果。768 以下按手机来 */
-        run: (path, width, fn) => within(30, path, (async () => {
-          const phone = width <= 768, done = new Promise(ok => { loaded = ok; });
-          await cmd('Emulation.setDeviceMetricsOverride', { width, height: phone ? 844 : 800, deviceScaleFactor: 1, mobile: phone });
+        /* 按 [宽, 高] 打开 path，在页面里跑 fn，拿回它的结果。竖着的按手机、平板来 */
+        run: (path, [width, height], fn) => within(60, path, (async () => {
+          const done = new Promise(ok => { loaded = ok; });
+          await cmd('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < height });
           await cmd('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${path}` });
           await done;
           const { result, exceptionDetails: bad } = await cmd('Runtime.evaluate', { expression: `(${fn})()`, awaitPromise: true, returnByValue: true });

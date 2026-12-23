@@ -488,7 +488,9 @@ const EMBED_MODE = (function(){
 })();
 
 // 幻灯片页：一屏一张的画布，要缩放、没有页尾。其余都是往下滚的长文课页
-const IS_CANVAS = !!document.querySelector('.slide, .slide-container');
+const IS_CANVAS = !!document.querySelector('.slide');
+// 词表页的画布也要缩放，但它比一屏长、会往下滚：顶栏和备案号都按长文课页摆
+const SHEET = EMBED_MODE ? null : document.querySelector('.slide-container');
 
 // ── i18n 适配：i18n.js 未加载时按中文兜底 ──
 const I18N = window.XUEAI_I18N || {
@@ -634,8 +636,8 @@ function WA_normFile(f) {
       #wa-icp-bar.on-canvas a { pointer-events: auto; color: #6b6b70; }
       #wa-icp-bar.on-canvas a:hover { color: #0066ff; }
       /* 窄屏下 #slide-nav 几乎占满整行，左下角避不开，只能垂直错到它上方；
-         叠在内容上，所以补一层半透明底保证可读 */
-      @media (max-width: 768px) {
+         叠在内容上，所以补一层半透明底保证可读。横过来画布就顶到那儿了，留在左下角 */
+      @media (max-width: 768px) and (orientation: portrait) {
         #wa-icp-bar.on-canvas {
           bottom: 92px; left: 6px; font-size: 10px; opacity: 0.75;
           background: rgba(255,255,255,0.78); backdrop-filter: blur(6px);
@@ -992,7 +994,9 @@ function WA_normFile(f) {
       const bodyH = Math.round(designH * scale + topGap + 20);
       // 高度只给幻灯片页定死。课页定死了，lesson.css 给页尾留的 110px 就不起作用，单独打开时
       // 最后几行和备案号会落到翻页条底下；阅读页的课文区里没有翻页条，用不着那截空，照旧
-      const fixedHeight = IS_CANVAS || EMBED_MODE ? `height: ${bodyH}px !important;` : '';
+      // 词表页的画布脱离了文档流，页面高度照画布实际多高来撑，备案号才落得到它后面
+      const fixedHeight = SHEET ? `height: auto !important; padding-top: calc(${topGap}px + var(--sheet-h) * ${scale}px) !important;`
+        : IS_CANVAS || EMBED_MODE ? `height: ${bodyH}px !important;` : '';
 
       styleEl.textContent = `
         body {
@@ -1003,7 +1007,7 @@ function WA_normFile(f) {
         }
         .slide, .slide-container {
           width: ${designW}px !important;
-          height: ${designH}px !important;
+          height: ${SHEET ? 'auto' : designH + 'px'} !important;
           max-width: none !important;
           max-height: none !important;
           aspect-ratio: auto !important;
@@ -1032,6 +1036,8 @@ function WA_normFile(f) {
   
   updateMaskState();
   applyCanvasScale();
+  // 词表页点「下一步」会变长变短
+  if (SHEET) new ResizeObserver(() => document.body.style.setProperty('--sheet-h', SHEET.offsetHeight)).observe(SHEET);
 })();
 
 // ── 站内推荐弹层（后台称「拍脸图」，独立脚本，下架时删除此段及 splash.js 即可） ──
