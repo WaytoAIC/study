@@ -7,8 +7,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 const dir = new URL('./', import.meta.url);
 
 test('tests/ 下每个测试文件都登记进了 index.js', () => {
-  const index = readFileSync(new URL('index.js', dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const listed = [...index.matchAll(/^\s*import\(['"]\.\/([^'"]+)['"]\)/gm)].map(m => m[1]);   // 注释掉的不算登记
-  const missing = readdirSync(dir, { recursive: true }).filter(f => /\.test\.[cm]?js$/.test(f) && !listed.includes(f));
-  assert.ok(!missing.length, `没登记进 tests/index.js，跑不到：${missing.join('、')}`);
+  const want = readdirSync(dir, { recursive: true }).filter(f => /\.test\.[cm]?js$/.test(f)).map(f => `import('./${f.replaceAll('\\', '/')}');`);
+  // 去掉注释以后只能有登记行：写在函数、条件里的不一定会跑，不算登记
+  const have = readFileSync(new URL('index.js', dir), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const missing = want.filter(l => !have.includes(l)), odd = have.filter(l => !want.includes(l));
+  assert.ok(!missing.length, `有测试文件没登记，跑不到。tests/index.js 里要加上：${missing.join(' ')}`);
+  assert.ok(!odd.length, `tests/index.js 里只放登记行，这几行不是，或者文件已经不在：${odd.join(' ')}`);
 });
