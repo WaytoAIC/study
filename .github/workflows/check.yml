@@ -1,48 +1,58 @@
 name: check
-# 临时，跑完就撤回，不进 main：在 GitHub 的机器上把全部课页量一遍，再把旧版放回去，看检查报不报错。
+# 学习站 CI(公开 AGPL 仓,日志公开,不打印任何路径与密钥)。纯静态无构建:红线自检 + 全部测试。
+# 规则见运维仓 WaytoAIC/waytoaic-ops 的 AUTONOMY.md、docs/04-备案与合规.md、docs/11 §2.2。
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  full:
+  guard:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        size: ['390×844', '667×375', '768×1024', '820×1180', '961×800', '1280×800', '568×320']
     steps:
-      - name: 日志公开，绝对路径都换成 ***
+      - name: 日志公开,后面每一步印出的绝对路径都换成 ***(测试没过时会带出来)
         run: printf '::add-mask::%s\n' "$HOME" /tmp /opt
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: 全部课页，${{ matrix.size }}
-        env:
-          OVERLAP: all
-          SIZE: ${{ matrix.size }}
-        run: node --test --test-reporter=spec --test-name-pattern="$SIZE" tests/overlap.test.mjs
 
-  old:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: 日志公开，绝对路径都换成 ***
-        run: printf '::add-mask::%s\n' "$HOME" /tmp /opt
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+
+      - name: 备案号在首页底部(D10)
+        run: |
+          grep -q '粤ICP备2026120136号-1' index.html || { echo "ICP 备案号不在 index.html"; exit 1; }
+          grep -q '粤公网安备44030002017077号' index.html || { echo "公安备案号不在 index.html"; exit 1; }
+          echo ok
+
+      - name: 红线:无本机路径、无私钥样字符串、无精铺数据
+        run: |
+          set -e
+          if git grep -nE '/Users/[a-z]+/' -- . ':!.github/*' ; then echo "本机路径泄漏"; exit 1; fi
+          # 公开的 Supabase anon key(eyJ…)是设计上公开的,不算;这里只抓 service_role 与各家私钥前缀
+          if git grep -nE 'service_role|SERVICE_ROLE|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKLT[A-Za-z0-9]{20,}' -- . ':!.github/*' ; then echo "密钥样字符串"; exit 1; fi
+          if git grep -nE 'jingpu_signals|精铺信号|fanglou_market' -- . ':!docs/*' ':!.github/*' ; then echo "精铺/防漏数据或口径进站"; exit 1; fi
+          echo ok
+
+      - name: 页面上没有审稿进度和待办(运维仓 D29)
+        run: |
+          if git grep -nE 'AI ?初稿 ?(·|<)|待维正|[待已未]过手|维正(过手|审过|过目)|对话残留|敬请期待|建设中' -- '*.html' 'slides/*.js' llms.txt ; then echo "页面里有内部用语,删掉再发"; exit 1; fi
+          echo ok
+
+      - name: 草稿篇章不应出现在首页课程数字里(draft:true 只能带 ?preview=1 看)
+        run: |
+          drafts=$(grep -c 'draft:true' slides/course-data.js || true)
+          echo "draft 篇章数: $drafts"
+          # 只报数,不失败:draft 的可见性由前端 course-data.js 的开关控制,这里留观测点
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 换回改之前的导航文件和课名表，两条新检查都应该报错
-        run: |
-          git checkout -q origin/main -- slides/nav-inject.js slides/i18n.js
-          if node --test --test-reporter=spec --test-name-pattern='390×844' tests/overlap.test.mjs > a.txt 2>&1; then echo "旧版也过了，量切字的检查没用"; cat a.txt; exit 1; fi
-          echo "报切字的条数：$(grep -c '被切掉一截' a.txt)"; grep -m 6 '被切掉一截' a.txt
-          if node --test --test-reporter=spec --test-name-pattern='短课名，不露中文' tests/lesson-links.test.mjs > b.txt 2>&1; then echo "旧版也过了，查中文的检查没用"; cat b.txt; exit 1; fi
-          echo "报中文的条数：$(grep -cE '\.html: ' b.txt)"; grep -m 4 -E '\.html: ' b.txt
+
+      # node --test tests/ 只跑 tests/index.js 里登记的文件;登记表要是空了,一条没跑也算过,所以登记先单独查
+      - name: 测试文件都登记进了 tests/index.js
+        run: node --test --test-reporter=spec tests/index.test.mjs
+
+      - name: 全部测试
+        timeout-minutes: 10
+        run: node --test --test-reporter=spec tests/
