@@ -136,7 +136,7 @@
     }
   };
 
-  /* ── 课件页导航标题（file → 译名），由翻译流程填充 ────── */
+  /* ── 课件页导航标题（file → 译名）。两张表整张跟上游，每次同步由 scripts/upstream-sync.sh 换掉；别在这里手改，要改写进那个脚本 ── */
   /* @@TITLES_EN_BEGIN@@ */
   var TITLES_EN = {
 'llm-story.html': 'Full Table of Contents',
@@ -929,7 +929,7 @@
   'algo-9.html': '탐욕과 샘플링',
   'algo-10.html': 'Beam Search',
   'algo-11.html': '아직도 LeetCode를?',
-  'algo-12.html': 'AI로 알고리즘 배우',
+  'algo-12.html': 'AI로 알고리즘 배우기',
   'algo-summary.html': '알고리즘 편 요약',
   'algo-build.html': '실전: 복잡도 건강검진',
   'algo-interview.html': '이렇게 당신을 테스트합니다 · 30문',
@@ -960,7 +960,7 @@
   'ds-build.html': '실습: AI 코드 검수',
   'ds-interview.html': '이렇게 당신을 테스트합니다 · 30문',
   'dsh-1.html': '모든 것이 플러그인',
-  'dsh-6.html': 'Profile와 Bundle',
+  'dsh-6.html': 'Profile과 Bundle',
   'dsh-2.html': '로그 재구성 불변조건',
   'dsh-3.html': '이중 큐 Inbox',
   'dsh-7.html': '취소와 크래시 복구',
@@ -1004,7 +1004,7 @@
   'psy-14.html': '결제 심리',
   'psy-15.html': '가격 심리',
   'psy-16.html': '피드백 심리',
-  'psy-books.html': 'PM 심리학 서단',
+  'psy-books.html': 'PM 심리학 추천 도서',
   'psy-final.html': '심리학 편 마무리',
   'psy-interview.html': '이렇게 테스트 · 40문',
   'roadmap.html': '학습 경로 고르기',
@@ -1068,7 +1068,7 @@
   'codex-06.html': '타입을 먼저',
   'codex-07.html': '거버넌스를 리뷰에',
   'codex-08.html': '창이 가득 찬 뒤',
-  'codex-09.html': 'JSONL와 SQLite',
+  'codex-09.html': 'JSONL과 SQLite',
   'codex-10.html': '도구 목록',
   'codex-11.html': '병렬 도구와 잠금',
   'codex-12.html': '통합 실행 입구',

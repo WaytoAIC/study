@@ -168,9 +168,10 @@ test('上游的顺序表有重复、有课页不在的：停下来', t => {
   assert.match(r.stderr, /nav-inject\.js.*'重复的课': \['a\.html'\], '课页不在': \['no-page\.html'\]/);
 });
 
-test('上游补了英文、韩文短课名：两张表跟上游，i18n.js 别的地方还是我们的；上游没了这张表就停下来', t => {
+test('上游补了英文、韩文短课名：两张表跟上游，四处韩文错字改好，i18n.js 别的地方还是我们的；上游没了这张表就停下来', t => {
   const add = s => s.replace('var TITLES_EN = {\n', "$&'up.html': 'New one',\n").replace('var TITLES_KO = {\n', "$&'up.html': '새 강의',\n");
-  const r = sync(t, { upstream: { [I18N]: s => add(s).replace("toc: 'Contents'", "toc: 'Theirs'") } });
+  const typos = s => [["'AI로 알고리즘 배우기'", "'AI로 알고리즘 배우'"], ["'PM 심리학 추천 도서'", "'PM 심리학 서단'"], ["'Profile과 Bundle'", "'Profile와 Bundle'"], ["'JSONL과 SQLite'", "'JSONL와 SQLite'"]].reduce((s, [right, wrong]) => { assert.ok(s.includes(right), right); return s.replace(right, wrong); }, s);
+  const r = sync(t, { upstream: { [I18N]: s => typos(add(s)).replace("toc: 'Contents'", "toc: 'Theirs'") } });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.staged(I18N), add(read(I18N)).trim());
   const gone = sync(t, { upstream: { [I18N]: s => s.replace('@@TITLES_KO_BEGIN@@', '') } });

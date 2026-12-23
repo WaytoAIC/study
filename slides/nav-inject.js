@@ -703,7 +703,7 @@ function WA_normFile(f) {
     .snav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
     .snav-info {
       font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7);
-      padding: 0 8px; min-width: 64px; text-align: center; white-space: nowrap;
+      padding: 0 8px; min-width: 64px; text-align: center; white-space: nowrap; flex-shrink: 0;
     }
     .snav-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.15); }
     .snav-home {

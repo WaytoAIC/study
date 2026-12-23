@@ -2,7 +2,7 @@
 # upstream-sync.sh —— 季度同步上游 itshen/learn-ai 的标准流程（2026-09-10 首跑口径固化）
 #
 # 口径（维正 2026-08-11 / 09-10 拍板）：
-#   · 框架层永不跟上游：壳/登录/付费墙/导航注入/多语言/门户/证书 = 保留我们的版本
+#   · 框架层永不跟上游：壳/登录/付费墙/导航注入/多语言/门户/证书 = 保留我们的版本（只有 i18n.js 里翻页条用的英韩短课名表跟上游）
 #   · 内容层全跟：新增课件、配图、英韩译文照单全收；考试页取上游后重打"解锁+换牌"补丁
 #   · 课程数据取上游，再嫁接我们的三块：品牌 meta、电商实战篇章、默认轨+草稿开关
 #   · 页头元数据（标题后缀/canonical/hreflang/og/JSON-LD）合并后由 seo_heads.py 统一换成本站，sitemap/llms 由 build-sitemap.mjs 重出
@@ -86,6 +86,9 @@ for l in ['EN', 'KO']:
     table = re.compile(r'/\* @@TITLES_%s_BEGIN@@ \*/[\s\S]*?/\* @@TITLES_%s_END@@ \*/' % (l, l)); theirs = table.search(uplang)
     stop('slides/i18n.js', {'上游没有短课名表': [] if theirs else [l]})
     lang = table.sub(lambda m: theirs.group(0), lang)
+# 上游韩文表里的四处错字，换成对的；上游自己改了，这里就碰不到了
+for wrong, right in [("'AI로 알고리즘 배우'", "'AI로 알고리즘 배우기'"), ("'PM 심리학 서단'", "'PM 심리학 추천 도서'"), ("'Profile와 Bundle'", "'Profile과 Bundle'"), ("'JSONL와 SQLite'", "'JSONL과 SQLite'")]:
+    lang = lang.replace(wrong, right)
 wr('slides/i18n.js', lang)
 # 上游依赖其后端的新脚本：缺什么就补空壳（与 ask-alice 同口径）
 refs = set()
