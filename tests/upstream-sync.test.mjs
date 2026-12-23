@@ -11,7 +11,7 @@ import vm from 'node:vm';
 // 上游 = 站上的目录去掉我们加的电商篇章和默认轨；我们 = 站上现在的目录；然后两边各改各的，再同步。
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = f => readFileSync(path.join(root, f), 'utf8');
-const ZH = 'slides/course-data.js', EN = 'slides/course-data.en.js', KO = 'slides/course-data.ko.js', NAV = 'slides/nav-inject.js';
+const ZH = 'slides/course-data.js', EN = 'slides/course-data.en.js', KO = 'slides/course-data.ko.js', NAV = 'slides/nav-inject.js', I18N = 'slides/i18n.js';
 const OURS = read(ZH);
 const PARTS_END = '\n  ],\n};';
 const FIRST_LESSONS = '          lessons: [\n';
@@ -52,7 +52,7 @@ function sync(t, { base = {}, upstream = {}, ours = {} }) {
   git(up, 'init', '-q', '-b', 'main');
   const pages = [[OURS, ''], [read(EN), '.en'], [read(KO), '.ko']].flatMap(([s, l]) => catalog(s).files.map(f => ['slides/' + f.replace(/\.html$/, l + '.html'), '']))
     .concat(slideOrder(read(NAV)).map(([f]) => ['slides/' + f, '']));   // 顺序表里还有一张目录外的页
-  commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), 'slides/auth.js': '', ...base }, '上次同步到这里');
+  commit(up, { ...Object.fromEntries(pages), [ZH]: upstreamCatalog(), [EN]: read(EN), [KO]: read(KO), [NAV]: read(NAV), [I18N]: read(I18N), 'slides/auth.js': '', ...base }, '上次同步到这里');
   git(dir, 'clone', '-q', '-o', 'upstream', up, site);
   commit(site, {
     [ZH]: OURS, 'slides/course-priority.js': '', 'slides/aic-rel.js': '', 'docs/派生台账.md': '上次同步上游: 0000000\n',
@@ -166,6 +166,16 @@ test('上游的顺序表有重复、有课页不在的：停下来', t => {
   } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /nav-inject\.js.*'重复的课': \['a\.html'\], '课页不在': \['no-page\.html'\]/);
+});
+
+test('上游补了英文、韩文短课名：两张表跟上游，i18n.js 别的地方还是我们的；上游没了这张表就停下来', t => {
+  const add = s => s.replace('var TITLES_EN = {\n', "$&'up.html': 'New one',\n").replace('var TITLES_KO = {\n', "$&'up.html': '새 강의',\n");
+  const r = sync(t, { upstream: { [I18N]: s => add(s).replace("toc: 'Contents'", "toc: 'Theirs'") } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.staged(I18N), add(read(I18N)).trim());
+  const gone = sync(t, { upstream: { [I18N]: s => s.replace('@@TITLES_KO_BEGIN@@', '') } });
+  assert.notEqual(gone.status, 0);
+  assert.match(gone.stderr, /i18n\.js.*'上游没有短课名表': \['KO'\]/);
 });
 
 test('上游换了写法的课也进顺序表，单独打开时有上一节、下一节', t => {

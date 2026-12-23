@@ -676,7 +676,8 @@ function WA_normFile(f) {
       opacity: 0;
       transition: opacity 0.25s ease, transform 0.25s ease;
       pointer-events: none;
-      max-width: calc(100vw - 16px);
+      /* 不写 width，left:50% 会让它最多只撑到半个屏幕，课名放不下就被切掉 */
+      width: max-content; max-width: calc(100vw - 16px);
     }
     #slide-nav.visible {
       opacity: 1;
@@ -694,15 +695,15 @@ function WA_normFile(f) {
       padding: 5px 12px; border-radius: 20px; transition: all 0.15s;
       display: flex; align-items: center; gap: 4px;
       max-width: 34vw;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      /* 一行放不下就折行，不切字 */
+      overflow-wrap: anywhere; line-height: 1.3; text-align: left;
     }
+    #snav-next { text-align: right; }
     .snav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); color: white; }
     .snav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
     .snav-info {
       font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7);
-      padding: 0 8px; min-width: 64px; text-align: center;
+      padding: 0 8px; min-width: 64px; text-align: center; white-space: nowrap;
     }
     .snav-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.15); }
     .snav-home {
@@ -713,7 +714,8 @@ function WA_normFile(f) {
     .snav-home:hover { color: white; background: rgba(255,255,255,0.08); }
     @media (max-width: 768px) {
       #slide-nav { bottom: 10px; gap: 6px; padding: 6px 8px; }
-      .snav-btn { font-size: 12px; padding: 4px 8px; max-width: 30vw; }
+      .snav-keys { display: none; } /* 手机上没有键盘，快捷键提示收起来，地方让给课名 */
+      .snav-btn { font-size: 12px; padding: 4px 8px; max-width: 32vw; }
       .snav-info { min-width: 48px; padding: 0 4px; font-size: 11px; }
       .snav-home { padding: 4px 8px; font-size: 11px; }
     }
@@ -727,14 +729,14 @@ function WA_normFile(f) {
     <button class="snav-home" onclick="location.href='${I18N.locFile('home.html')}'" title="${I18N.t('backHomeTitle')}">☰</button>
     <div class="snav-sep"></div>
     <button class="snav-btn" id="snav-prev" onclick="location.href='${prev ? I18N.locFile(prev.file) : ''}'" ${!prev ? 'disabled' : ''} title="${I18N.t('prevTitle')}">
-      ← ${prev ? I18N.slideTitle(prev.file, prev.title) : ''}
+      ←&nbsp;${prev ? I18N.slideTitle(prev.file, prev.title) : ''}
     </button>
     <div class="snav-info">${idx + 1} / ${total}</div>
     <button class="snav-btn" id="snav-next" onclick="location.href='${next ? I18N.locFile(next.file) : ''}'" ${!next ? 'disabled' : ''} title="${I18N.t('nextTitle')}">
-      ${next ? I18N.slideTitle(next.file, next.title) : I18N.t('lastPage')} ${next ? '→' : ''}
+      ${next ? I18N.slideTitle(next.file, next.title) + '&nbsp;→' : I18N.t('lastPage')}
     </button>
-    <div class="snav-sep"></div>
-    <div style="font-size:10px;color:rgba(255,255,255,0.3);padding:0 4px;line-height:1.4;text-align:center">${I18N.t('navHint')}</div>
+    <div class="snav-sep snav-keys"></div>
+    <div class="snav-keys" style="font-size:10px;color:rgba(255,255,255,0.3);padding:0 4px;line-height:1.4;text-align:center">${I18N.t('navHint')}</div>
   `;
   // 触发热区
   const trigger = document.createElement('div');

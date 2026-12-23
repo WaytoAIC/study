@@ -80,6 +80,13 @@ def q(v): return "'" + json.dumps(v, ensure_ascii=False)[1:-1].replace('\\"', '"
 block = 'const SLIDE_ORDER = [\n' + ''.join('  { file: %s, title: %s, num: 0 },\n' % (q(f), q(t)) for f, t in kept) + '];'
 nav = rd('slides/nav-inject.js'); m2 = re.search(r'const SLIDE_ORDER = \[\n[\s\S]*?\n\];', nav)
 wr('slides/nav-inject.js', nav[:m2.start()] + block + nav[m2.end():])
+# 翻页条上的英韩短课名写在 i18n.js 里：文件用我们的，只有这两张表取上游，不然新课的翻页条露中文
+lang = rd('slides/i18n.js'); uplang = subprocess.run(['git', 'show', 'upstream/main:slides/i18n.js'], capture_output=True, text=True).stdout
+for l in ['EN', 'KO']:
+    table = re.compile(r'/\* @@TITLES_%s_BEGIN@@ \*/[\s\S]*?/\* @@TITLES_%s_END@@ \*/' % (l, l)); theirs = table.search(uplang)
+    stop('slides/i18n.js', {'上游没有短课名表': [] if theirs else [l]})
+    lang = table.sub(lambda m: theirs.group(0), lang)
+wr('slides/i18n.js', lang)
 # 上游依赖其后端的新脚本：缺什么就补空壳（与 ask-alice 同口径）
 refs = set()
 for p in glob.glob('slides/*.html'):
@@ -100,5 +107,5 @@ p = "docs/派生台账.md"; s = open(p, encoding="utf-8").read()
 open(p, "w", encoding="utf-8").write(re.sub(r"(上次同步上游: )[0-9a-f]+", lambda m: m.group(1) + os.environ["UPTIP"], s))'
 git add -A slides/ docs/ scripts/ 2>/dev/null || true
 git add sitemap.xml llms.txt robots.txt index.html
-for f in slides/course-data.js slides/course-data.en.js slides/course-data.ko.js slides/course-priority.js slides/aic-rel.js slides/nav-inject.js slides/auth.js; do node --check "$f"; done
+for f in slides/course-data.js slides/course-data.en.js slides/course-data.ko.js slides/course-priority.js slides/aic-rel.js slides/nav-inject.js slides/i18n.js slides/auth.js; do node --check "$f"; done
 echo "合并已就绪（未提交）。接下来：node --test tests/ 全过 → 照上面列出的源页变更核对派生页和关联说明 → 本地起服务验证阅读器/登录墙/双轨 → git commit → git push"
