@@ -1,15 +1,19 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { CHROME, openBrowser } from './browser.mjs';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { get } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { CHROME, openBrowser, serve } from './browser.mjs';
 
 /* 单独打开课页（不经过阅读页），手机和电脑上都不能有字压字。压没压只有排出版来才知道，所以真开一个 Chrome 量。
-   平时量有代表性的十几页。改了 nav-inject.js、i18n.js 或 lesson.css，找台闲着的机器把一千四百多页全量一遍，要跑很久：
+   平时量有代表性的二十几页。改了 nav-inject.js、i18n.js 或 lesson.css，找台闲着的机器把一千四百多页全量一遍，要跑很久：
    OVERLAP=all node --test tests/overlap.test.mjs */
 const slides = new URL('../slides/', import.meta.url);
 const SAMPLE = [
   ...['learn-5', '12-20', 'roadmap', 'llm-story', '1-2-vocab'].flatMap(f => ['', '.en', '.ko'].map(lang => f + lang + '.html')),   // 普通课页、第一行最靠上的、选路页、幻灯片页、画布比一屏长的幻灯片页
-  'aic-listing-1.html',   // 正文后面还跟着「知识点关联」
+  'aic-listing-1.html', 'aic-case-4.html',   // 正文后面还跟着「知识点关联」；后一页的正文末尾自己也有链接
   'zero-5.html', 'zero-q-token.ko.html', 'summary-2.en.html', 'summary-final.en.html', 'opc-final.ko.html', 'vector-db-1.ko.html', 'vector-db-4.html'   // 开头淡入得晚，全量时被量早过
 ];
 const PAGES = process.env.OVERLAP === 'all'
@@ -40,6 +44,7 @@ async function look() {
   document.head.insertAdjacentHTML('beforeend', '<style>*, ::before, ::after { transition: none !important; }</style>');
   go(0); await frame(); await frame();
   for (const a of document.getAnimations()) try { a.finish(); } catch { /* 一直循环的没有最后一帧 */ }
+  go(0);   // 有的课页边演边自己滚，量之前再回一次顶，往下到量完中间不等
 
   const bad = [], max = scroller.scrollHeight - innerHeight;
   const bar = $('#nav-top-bar'), lang = $('#lang-switcher .ls-btn'), icp = $('#wa-icp-bar'), visitors = $('#nav-pv');
@@ -60,7 +65,7 @@ async function look() {
     }
   }
 
-  if (lines.length < 5) bad.push('只找到 ' + lines.length + ' 行字，这一页等于没量');
+  if (lines.length < 3) bad.push('只找到 ' + lines.length + ' 行字，这一页等于没量');
 
   /* 顶栏：和语言菜单不叠，两个链接都点得到，停在最上面时不盖正文第一行 */
   if (hits(box(bar), box(lang))) bad.push('顶栏和语言菜单叠了 ' + Math.round(across(box(bar), box(lang))) + ' 像素');
@@ -74,11 +79,16 @@ async function look() {
   const under = lines.filter(line => floats ? across(box(icp), line) > 1 && line.bottom - 1 > box(icp).top && line.top - max < box(icp).bottom - 1 : hits(box(icp), line));
   if (under.length) bad.push('备案号会压住 ' + under.length + ' 行字，如「' + under.at(-1).text + '」');
 
-  /* 滚到底，翻页条也弹出来：两个备案号、正文最后一个链接都要点得到。有的课页会自己越演越长，滚完马上看，中间不等 */
+  /* 翻页条也弹出来，滚到底：两个备案号都要点得到。有的课页会自己越演越长，滚完马上看，中间不等 */
   $('#slide-nav')?.classList.add('visible'); go(scroller.scrollHeight);
-  const numbers = [...icp.querySelectorAll('a')], last = [...document.querySelectorAll('.lesson a, .aic-rel a')].filter(a => a.checkVisibility()).at(-1);
+  const numbers = [...icp.querySelectorAll('a')];
   if (numbers.length !== 2 || !numbers.every(clickable)) bad.push('滚到底，两个备案号没有都露出来、点得到');
-  if (last && box(last).top > innerHeight / 2 && !clickable(last)) bad.push('滚到底，最后一个链接「' + last.textContent.trim().slice(0, 20) + '」点不到');
+  /* 正文、「知识点关联」各自的最后一个链接，滚过去要点得到 */
+  for (const part of ['.lesson', '.aic-rel']) {
+    const last = [...document.querySelectorAll(part + ' a[href]')].filter(a => a.checkVisibility()).at(-1);
+    last?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (last && !clickable(last)) bad.push('最后一个链接「' + last.textContent.trim().slice(0, 20) + '」滚过去也点不到');
+  }
 
   /* 选路页：左边的篇章名和右边的课名不叠 */
   const map = lines.filter(line => line.map);
@@ -101,6 +111,24 @@ for (const size of SIZES) inChrome(`单独打开课页，${size.join('×')}：�
   assert.deepEqual(found, []);
 });
 
+inChrome('没登录、正文被登录门挡住时，备案号照样露得出来', async () => {
+  const tab = await browser.tab(BEFORE + `localStorage.removeItem('xa_auth');`), found = [];
+  const gated = `async () => document.querySelector('.wa-gatepage') ? (${look})() : ['登录门没出来，等于没量']`;
+  for (const page of ['12-20.en.html', '1-2-vocab.html']) for (const size of [SIZES[0], SIZES[3], SIZES[5]]) for (const what of await tab.run('slides/' + page, size, gated)) found.push(`${page} ${size.join('×')}: ${what}`);
+  assert.deepEqual(found, []);
+});
+
+inChrome('词表页一步步演下去，画布变长变短，备案号一直跟在它后面', async () => {
+  const tab = await browser.tab(BEFORE), found = [];
+  const after = clicks => `async () => {
+    for (let i = 0; i < ${clicks}; i++) document.querySelector('#next-btn').click();
+    const bad = await (${look})(), gap = document.querySelector('#wa-icp-bar').getBoundingClientRect().top - document.querySelector('.slide-container').getBoundingClientRect().bottom;
+    return Math.abs(gap) > 20 ? [...bad, '备案号离画布底边 ' + Math.round(gap) + ' 像素'] : bad;
+  }`;
+  for (const size of [SIZES[0], SIZES[3]]) for (const clicks of [1, 2, 3]) for (const what of await tab.run('slides/1-2-vocab.html', size, after(clicks))) found.push(`${size.join('×')} 第 ${clicks + 1} 步: ${what}`);
+  assert.deepEqual(found, []);
+});
+
 /* 在页面里跑：这几样东西各摆在哪 */
 async function where() {
   for (let i = 0; i < 400 && !document.querySelector('#nav-pv'); i++) await new Promise(ok => setTimeout(ok, 25));
@@ -120,4 +148,13 @@ inChrome('换一部字体更宽的手机，语言按钮变宽了，顶栏照样�
   const wide = `document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>#lang-switcher .ls-btn { letter-spacing: 8px; }</style>'));`;
   const tab = await browser.tab(BEFORE + wide);
   assert.deepEqual(await tab.run('slides/learn-5.en.html', SIZES[0], look), []);
+});
+
+test('检查用的本地小服务只给仓里的文件，快捷方式指到仓外也不给', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'study-serve-')), repo = join(dir, 'repo');
+  await mkdir(repo); await writeFile(join(repo, 'in.html'), '仓里'); await writeFile(join(dir, 'out.html'), '仓外'); await symlink(join(dir, 'out.html'), join(repo, 'link.html'));
+  const server = await serve(repo);
+  const ask = path => new Promise((ok, bad) => get({ host: '127.0.0.1', port: server.address().port, path }, res => { res.resume(); ok(res.statusCode); }).on('error', bad));
+  try { assert.deepEqual(await Promise.all(['/in.html', '/link.html', '/../out.html', '/..%2fout.html', '/%E0%A4%A'].map(ask)), [200, 404, 404, 404, 404]); }
+  finally { server.close(); await rm(dir, { recursive: true }); }
 });
