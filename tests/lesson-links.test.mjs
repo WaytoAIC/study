@@ -133,6 +133,16 @@ test('页内脚本后来画出来、改出来的链接，不用碰就换好，�
   }
 });
 
+test('底部翻页条上，上一节、下一节写的是译好的短课名，不露中文', () => {
+  const bar = nav.match(/\n  nav\.innerHTML = (`[\s\S]*?`);\n/)[1];
+  for (const lang of LANGS) {
+    const i18n = {}; vm.runInNewContext(read('i18n.js'), { window: i18n, location: { pathname: `/slides/x.${lang}.html`, search: '?embed=1' } });
+    const bars = vm.runInNewContext(`${order}; var total = SLIDE_ORDER.length; SLIDE_ORDER.map((s, idx) => { const prev = SLIDE_ORDER[idx - 1], next = SLIDE_ORDER[idx + 1]; return [s.file, ${bar}]; })`, { I18N: i18n.XUEAI_I18N });
+    assert.ok(bars.length > 450);
+    assert.deepEqual(Array.from(bars).flatMap(([file, html]) => (html.match(/[^<>]*\p{Script=Han}[^<>]*/gu) || []).map(t => `${file}: ${t.trim()}`)), [], `${lang} 的短课名表（i18n.js）缺了课`);
+  }
+});
+
 test('在阅读页框里点换过的课程链接，还是交给外壳换课，目录照样跟着走', () => {
   for (const lang of LANGS) {
     const a = new Link('learn-24.html'), page = run(lang, [a], true);

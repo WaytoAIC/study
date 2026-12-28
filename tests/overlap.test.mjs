@@ -13,6 +13,7 @@ import { CHROME, openBrowser, serve } from './browser.mjs';
 const slides = new URL('../slides/', import.meta.url);
 const SAMPLE = [
   ...['learn-5', '12-20', 'roadmap', 'llm-story', '1-2-vocab'].flatMap(f => ['', '.en', '.ko'].map(lang => f + lang + '.html')),   // 普通课页、第一行最靠上的、选路页、幻灯片页、画布比一屏长的幻灯片页
+  'algo-8.en.html',   // 翻页条上的课名最长，折成四行
   'aic-listing-1.html', 'aic-case-4.html',   // 正文后面还跟着「知识点关联」；后一页的正文末尾自己也有链接
   'zero-5.html', 'zero-q-token.ko.html', 'summary-2.en.html', 'summary-final.en.html', 'opc-final.ko.html', 'vector-db-1.ko.html', 'vector-db-4.html'   // 开头淡入得晚，全量时被量早过
 ];
@@ -86,6 +87,12 @@ async function look() {
   /* 反过来，备案号也不能挡住翻页条。翻页条多宽看字体，先撑到最宽：两样叠着的地方，每一点都得是翻页条在上面 */
   const pager = $('#slide-nav');
   if (pager) {
+    /* 翻页条上的课名和页码，字都要在自己那一格里，整条都要在屏幕里 */
+    for (const cell of pager.querySelectorAll('.snav-btn, .snav-info')) {
+      const words = document.createRange(); words.selectNodeContents(cell);
+      if (box(words).left < box(cell).left - 1 || box(words).right > box(cell).right + 1) bad.push('翻页条上的「' + cell.textContent.trim() + '」被切掉一截');
+    }
+    if (box(pager).left < 0 || box(pager).right > innerWidth) bad.push('翻页条伸出了屏幕');
     pager.style.width = '100vw';
     const a = box(icp), b = box(pager); let blocked = false;
     for (let x = Math.max(a.left, b.left); x < Math.min(a.right, b.right); x += 4) for (let y = Math.max(a.top, b.top); y < Math.min(a.bottom, b.bottom); y += 4) {
@@ -117,7 +124,7 @@ const inChrome = (name, fn) => test(name, { skip: !CHROME && !process.env.CI && 
   assert.deepEqual(browser.outside, [], '有请求漏到了外网，会把线上访客数加 1');
 });
 
-for (const size of SIZES) inChrome(`单独打开课页，${size.join('×')}：备案号、顶栏、选路页都没有字压字`, async () => {
+for (const size of SIZES) inChrome(`单独打开课页，${size.join('×')}：备案号、顶栏、选路页都没有字压字，翻页条不切字`, async () => {
   const tab = await browser.tab(BEFORE), found = [];   // 只开一个标签页，一页一页量，不抢电脑
   for (const page of PAGES) for (const what of await tab.run('slides/' + page, size, look)) found.push(`${page}: ${what}`);
   assert.deepEqual(found, []);
